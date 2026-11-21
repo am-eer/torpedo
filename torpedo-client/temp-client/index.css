@@ -1,0 +1,69 @@
+:root {
+    --border-color: oklch(30% 0 0);
+}
+
+html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 2rem;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+#board {
+    display: grid;
+    grid-template-rows: repeat(13, 1fr);
+    grid-template-columns: repeat(13, 1fr);
+    border: 1px solid var(--border-color);
+
+    & .tile {
+        width: 2.5rem;
+        height: 2.5rem;
+        border: 1px solid var(--border-color);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        color: transparent;
+
+        &.ruler {
+            background-color: white;
+            color: var(--border-color);
+        }
+
+        &.w {
+            background-color: oklch(84.649% 0.09613 229.317);
+            /* color: white; */
+        }
+
+        &.s {
+            background-color: oklch(75% 0.00007 271.152);
+        }
+
+        &.f {
+            background-color: oklch(20% 0 0);
+            /* color: white; */
+        }
+        
+        &.h {
+            background-color: oklch(60% 0.25768 29.223);
+            /* color: white; */
+        }
+
+        &.m {
+            background-color: oklch(55% 0.3133 264.073);
+            /* color: white; */
+        }
+    }
+}
+
+button {
+    padding: 0.5rem 1rem;
+}

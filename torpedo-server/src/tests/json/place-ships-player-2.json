@@ -1,0 +1,49 @@
+{
+    "ships": {
+        "patrol-boat-0": {
+            "shipStart": {"row": 0, "col": 0},
+            "shipEnd": {"row": 0, "col": 1}
+        },
+        "patrol-boat-1": {
+            "shipStart": {"row": 1, "col": 0},
+            "shipEnd": {"row": 1, "col": 1}
+        },
+        "patrol-boat-2": {
+            "shipStart": {"row": 2, "col": 0},
+            "shipEnd": {"row": 2, "col": 1}
+        },
+        "patrol-boat-3": {
+            "shipStart": {"row": 3, "col": 0},
+            "shipEnd": {"row": 3, "col": 1}
+        },
+        "submarine-0": {
+            "shipStart": {"row": 4, "col": 0},
+            "shipEnd": {"row": 4, "col": 2}
+        },
+        "submarine-1": {
+            "shipStart": {"row": 5, "col": 0},
+            "shipEnd": {"row": 5, "col": 2}
+        },
+        "submarine-2": {
+            "shipStart": {"row": 6, "col": 0},
+            "shipEnd": {"row": 6, "col": 2}
+        },
+        "warship-0": {
+            "shipStart": {"row": 7, "col": 0},
+            "shipEnd": {"row": 7, "col": 3},
+            "fuelTile1": {"row": 7, "col": 0}
+        },
+        
+        "warship-1": {
+            "shipStart": {"row": 8, "col": 0},
+            "shipEnd": {"row": 8, "col": 3},
+            "fuelTile1": {"row": 8, "col": 0}
+        },
+        "aircraft-carrier-0": {
+            "shipStart": {"row": 9, "col": 0},
+            "shipEnd": {"row": 10, "col": 4},
+            "fuelTile1": {"row": 9, "col": 1},
+            "fuelTile2": {"row": 10, "col": 1}
+        }
+    }
+}
