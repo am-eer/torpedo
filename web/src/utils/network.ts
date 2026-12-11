@@ -1,0 +1,45 @@
+import { API_BASE } from "./globals.ts";
+import { type Result } from "@torpedo/shared/types.ts";
+
+type HttpMethod = "GET" | "POST";
+
+export async function apiRequest(path: string, method: HttpMethod = "GET", body?: object): Promise<Result<object,Error>> {
+    const url = `${API_BASE}/${path}`;
+    const options = {
+        method,
+        body: method === "POST" && body !== undefined ? JSON.stringify(body) : undefined,
+    };
+
+    try {
+        const res = await fetch(url, options);
+        const resBody = await res.json();
+
+        if(!res.ok) {
+            return {
+                ok: false,
+                error: resBody.error,
+            };
+        } else {
+            return {
+                ok: true,
+                value: resBody,
+            };
+        }
+    } catch(err) {
+        if (err instanceof Error) {
+            console.error("apiRequest failed, reason: ", err);
+            return {
+                ok: false,
+                error: err,
+            };
+        } else {
+            // Handle non-Error throws (e.g., strings or objects)
+            console.error("apiRequest failed, reason: ", err);
+            return {
+                ok: false,
+                error: new Error("Unexpected error"),
+            };
+        }
+    }
+}
+

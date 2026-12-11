@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@source inline("grid-rows-{1..12}");
+@source inline("grid-cols-{1..12}");
+
+@layer base {
+  html, body, #root {
+    @apply min-h-screen w-full;
+  }
+
+  #root {
+    @apply grid place-items-center;
+  }
+}
+
+@utility tile {
+    @apply size-14 border grid place-items-center;
+}

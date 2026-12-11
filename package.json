@@ -1,0 +1,23 @@
+{
+  "name": "torpedo",
+  "version": "1.0.0",
+  "description": "A battleship-like game",
+  "license": "ISC",
+  "type": "module",
+  "workspaces": [
+    "server",
+    "web",
+    "shared"
+  ],
+  "scripts": {
+    "dev:web": "npm run build:shared && npm run dev:team -w web",
+    "dev:server": "npm run build:shared && npm run dev -w server",
+    "build:shared": "npm run build -w shared",
+    "build:server": "npm run build:shared && npm run build -w server",
+    "build:web": "npm run build:shared && npm run build -w web",
+    "build": "npm run build:shared && npm run build:server && npm run build:web"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true
+  }
+}
