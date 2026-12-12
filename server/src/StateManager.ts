@@ -1,6 +1,7 @@
 import { shipSpecs, shipTypeFromId } from "@torpedo/shared/globals.ts";
 import { log } from "./lib/logging.ts";
-import { LogLevel, type ShipCorners, type ShipGroups, type ShipId, type Ships, type TileCoordinate } from "@torpedo/shared/types.ts";
+import type { ShipGroups, Ships } from "./lib/types.ts";
+import { LogLevel, type ShipCorners, type ShipId, type TileCoordinate } from "@torpedo/shared/types.ts";
 
 export default class StateManager {
     #isGameLost: boolean;
@@ -86,7 +87,7 @@ export default class StateManager {
 
         if (this.#tilesAliveOfShip[shipId] === 0) {
             const shipType = shipTypeFromId[shipId];
-            this.#shipsAliveInGroup[shipType]--;
+            this.#shipsAliveInGroup[shipType]!--;
             this.#shipsAlive--;
 
             if (this.#shipsAlive === 0) {

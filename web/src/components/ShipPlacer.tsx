@@ -1,6 +1,7 @@
 import { COL_COUNT, ROW_COUNT, shipTypeFromId } from "@torpedo/shared/globals.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { type ShipId, type PlaceReqBodyBuilder, type TileCoordinate, type Result, type APIResponse } from "@torpedo/shared/types.ts";
+import type { PlaceReqBodyBuilder } from "../lib/types";
+import type { ShipId, TileCoordinate, Result, APIResponse } from "@torpedo/shared/types.ts";
 import Ship from "./Ship";
 import { ZodError } from "zod";
 import { usePlacementContext } from "../context/PlacementContext";
@@ -12,11 +13,12 @@ import {
     rotateShipInstance,
     type ActiveDragState,
     type ShipInstance,
-} from "../utils/shipPlacement";
+} from "../lib/shipPlacement";
 import Button from "../ui/Button";
 import { PlaceReqBodySchema } from "@torpedo/shared/schemas.ts";
-import { apiRequest } from "../utils/network";
+import { apiRequest } from "../lib/network";
 import { useToast } from "../ui/Toast";
+import type { PlaceResDTO } from "@torpedo/shared/dto.ts";
 
 const DRAG_THRESHOLD_PX = 5;
 const DOUBLE_CLICK_DELAY_MS = 500;
@@ -146,21 +148,22 @@ export default function ShipPlacer({
             return;
         }
 
-        apiRequest("place", "POST", placements!).then((result: Result<object,Error>) => {
-            const typedResult = result as Result<APIResponse,Error>;
-            if(!typedResult.ok) {
-                console.error(typedResult.error);
+        apiRequest<PlaceResDTO>("place", "POST", placements!).then((result: Result<APIResponse<PlaceResDTO>,Error>) => {
+            if(!result.ok) {
+                console.error(result.error);
                 showToast("Network error, please try later");
                 return;
             }
 
-            const apiResBody = typedResult.value;
+            const apiResBody = result.value;
             if(!apiResBody.ok) {
                 showToast(apiResBody.error);
                 return;
             }
 
             const { board } = apiResBody.data;
+            // todo: temp line to prevent board being unused. remove after testing.
+            console.log(board);
             // todo: lift board component's boardState state variable into a context so that here, we can set that state using board state received from server
         });
     }

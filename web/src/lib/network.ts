@@ -1,9 +1,9 @@
 import { API_BASE } from "./globals.ts";
-import { type Result } from "@torpedo/shared/types.ts";
+import { type APIResponse, type Result } from "@torpedo/shared/types.ts";
 
 type HttpMethod = "GET" | "POST";
 
-export async function apiRequest(path: string, method: HttpMethod = "GET", body?: object): Promise<Result<object,Error>> {
+export async function apiRequest<T>(path: string, method: HttpMethod = "GET", body?: object): Promise<Result<APIResponse<T>,Error>> {
     const url = `${API_BASE}/${path}`;
     const options = {
         method,
@@ -22,7 +22,7 @@ export async function apiRequest(path: string, method: HttpMethod = "GET", body?
         } else {
             return {
                 ok: true,
-                value: resBody,
+                value: resBody as APIResponse<T>,
             };
         }
     } catch(err) {

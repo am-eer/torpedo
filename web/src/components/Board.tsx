@@ -4,7 +4,7 @@ import Ship from "./Ship";
 import { ROW_COUNT, COL_COUNT } from "@torpedo/shared/globals.ts";
 import { useMemo, useState } from "react";
 import { usePlacementContext } from "../context/PlacementContext";
-import { getInvalidShipIds } from "../utils/shipPlacement";
+import { getInvalidShipIds } from "../lib/shipPlacement";
 
 function getInitialBoardState(): GridTile[][] {
     const boardState = [] as GridTile[][];

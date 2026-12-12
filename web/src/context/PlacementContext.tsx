@@ -1,5 +1,15 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { PlacementContext, type PlacementBridgeState } from "./PlacementContext";
+import { createContext, use, useCallback, useMemo, useRef, useState } from "react";
+import type { PlacementBridgeState, PlacementContextValue } from "../lib/types";
+
+const PlacementContext = createContext<PlacementContextValue | null>(null);
+
+export function usePlacementContext(): PlacementContextValue | null {
+    const context = use(PlacementContext);
+    if (context === null) {
+        throw new Error("usePlacementContext must be used within PlacementProvider");
+    }
+    return context;
+}
 
 export function PlacementProvider({ children }: { children: React.ReactNode }): React.JSX.Element {
     const boardRef = useRef<HTMLDivElement | null>(null);
@@ -23,8 +33,8 @@ export function PlacementProvider({ children }: { children: React.ReactNode }): 
     );
 
     return (
-        <PlacementContext.Provider value={value}>
+        <PlacementContext value={value}>
             {children}
-        </PlacementContext.Provider>
+        </PlacementContext>
     );
 }

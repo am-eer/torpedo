@@ -1,6 +1,7 @@
-import { createContext, useContext } from "react";
 import type { ShipId } from "@torpedo/shared/types.ts";
-import type { ShipInstance } from "../utils/shipPlacement";
+import type { ShipInstance } from "../lib/shipPlacement";
+import type { ShipsSchema } from "@torpedo/shared/schemas.ts";
+import z from "zod";
 
 export type ShipTilePointerDownHandler = (
     shipId: ShipId,
@@ -20,8 +21,8 @@ export interface PlacementContextValue extends PlacementBridgeState {
     setBridgeState: (next: PlacementBridgeState) => void;
 }
 
-export const PlacementContext = createContext<PlacementContextValue | null>(null);
-
-export function usePlacementContext(): PlacementContextValue | null {
-    return useContext(PlacementContext);
+export interface PlaceReqBodyBuilder {
+    gameId: string,
+    playerId: string,
+    ships: Partial<z.infer<typeof ShipsSchema>>,
 }

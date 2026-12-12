@@ -1,6 +1,4 @@
 import type { Request, Response, NextFunction } from "express";
-import z from "zod";
-import type { ShipsSchema } from "./schemas.ts";
 
 export enum LogLevel {
     FINE,
@@ -8,9 +6,10 @@ export enum LogLevel {
     ERROR,
 }
 
-export type Result<T,E> = 
+export type Result<T,E> = (
     | { ok: true, value: T }
-    | { ok: false, error: E };
+    | { ok: false, error: E }
+);
 
 export enum TileState {
     WATER,
@@ -65,10 +64,6 @@ export const shipTypes = [
 ] as const;
 export type ShipType = typeof shipTypes[number];
 
-export type ShipGroups = Record<ShipType,number>;
-
-export type Ships = Record<ShipId,number>;
-
 export type ShipTypeFromId = Record<ShipId,ShipType>;
 
 interface ShipDetails {
@@ -78,15 +73,15 @@ interface ShipDetails {
 }
 export type ShipSpecs = Record<ShipType,ShipDetails>;
 
-export type APIResponse = | {
+export type APIResponse<T> = | {
     ok: true,
     message: string,
-    data?: never,
+    data: never,
 }
 | {
     ok: true,
-    data: object,
-    message?: never,
+    data: T,
+    message: never,
 }
 | {
     ok: false,
@@ -103,18 +98,7 @@ export interface ZodClientError {
 
 export type SchemaValidator = (req: Request, res: Response, next: NextFunction) => Promise<void>;
 
-export interface AttackResult {
-    isLegitAttack: boolean,
-    isGameOver: boolean,
-}
-
 export interface TokenRecord {
     lastWithdrawnAt: number,
     tokensLeftAfterWithdrawal: number,
-}
-
-export interface PlaceReqBodyBuilder {
-    gameId: string,
-    playerId: string,
-    ships: Partial<z.infer<typeof ShipsSchema>>,
 }

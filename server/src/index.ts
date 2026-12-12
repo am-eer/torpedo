@@ -6,6 +6,7 @@ import { log } from "./lib/logging.ts";
 import Game from "./Game.ts";
 import rateLimit from "./lib/rate-limit.ts";
 import { validateGameAndPlayer, validatePlacements, validateTurn } from "./lib/middleware.ts";
+import type { AttackResDTO, HostResDTO, JoinResDTO, PlaceResDTO } from "@torpedo/shared/dto.ts";
 
 const mainRouter = express.Router();
 mainRouter.use(express.json());
@@ -15,7 +16,7 @@ mainRouter.get("/", (_req: Request, res: Response): void => {
     res.json({
         ok: true,
         message: "Welcome to Torpedo, a battleship-like game",
-    } as APIResponse);
+    } as APIResponse<never>);
 });
 
 mainRouter.post("/host", (_req: Request, res: Response): void => {
@@ -26,7 +27,7 @@ mainRouter.post("/host", (_req: Request, res: Response): void => {
             gameId: game.getId(),
             playerId: game.getPlayer1Id(),
         },
-    } as APIResponse);
+    } as APIResponse<HostResDTO>);
 });
 
 mainRouter.post("/join", validateJoinReqBody, (req: Request, res: Response): void => {
@@ -36,7 +37,7 @@ mainRouter.post("/join", validateJoinReqBody, (req: Request, res: Response): voi
         res.status(400).json({
             ok: false,
             error: `Game of ID ${gameId} does not exist`,
-        } as APIResponse);
+        } as APIResponse<never>);
         return;
     }
 
@@ -49,12 +50,12 @@ mainRouter.post("/join", validateJoinReqBody, (req: Request, res: Response): voi
                 gameId,
                 playerId: player2Id,
             },
-        } as APIResponse);
+        } as APIResponse<JoinResDTO>);
     } else {
         res.json({
             ok: false,
             error: `Game of ID ${gameId} is full`,
-        } as APIResponse)
+        } as APIResponse<never>)
     }
 });
 
@@ -74,7 +75,7 @@ mainRouter.post("/place", validatePlaceReqBody, validateGameAndPlayer, validateP
             res.status(400).json({
                 ok: false,
                 error: `Ship with id '${shipId}' overlaps with another ship`,
-            } as APIResponse);
+            } as APIResponse<never>);
             return;
         }
     }
@@ -82,7 +83,7 @@ mainRouter.post("/place", validatePlaceReqBody, validateGameAndPlayer, validateP
     res.json({
         ok: true,
         data: { board: player.board.getGrid() },
-    } as APIResponse);
+    } as APIResponse<PlaceResDTO>);
 });
 
 mainRouter.post("/attack", validateAttackReqBody, validateGameAndPlayer, validateTurn, (req: Request, res: Response): void => {
@@ -93,7 +94,7 @@ mainRouter.post("/attack", validateAttackReqBody, validateGameAndPlayer, validat
         res.status(400).json({
             ok: false,
             error: enemyLookupResult.error.message,
-        } as APIResponse);
+        } as APIResponse<never>);
         return;
     }
 
@@ -112,7 +113,7 @@ mainRouter.post("/attack", validateAttackReqBody, validateGameAndPlayer, validat
             // todo: after websockets: remove this line
             board: player.board.getGrid(),
         },
-    } as APIResponse);
+    } as APIResponse<AttackResDTO>);
 });
 
 export const app = express();

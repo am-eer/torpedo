@@ -1,5 +1,6 @@
 import { LogLevel, TileState } from "@torpedo/shared/types.ts";
-import type { AttackResult, GridTile, Result, ShipId, TileCoordinate } from "@torpedo/shared/types.ts";
+import type { AttackResult } from "./lib/types.ts";
+import type { GridTile, Result, ShipId, TileCoordinate } from "@torpedo/shared/types.ts";
 import StateManager from "./StateManager.ts";
 import { ROW_COUNT, COL_COUNT } from "@torpedo/shared/globals.ts";
 import { log } from "./lib/logging.ts";

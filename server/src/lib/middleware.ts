@@ -22,7 +22,7 @@ export function validateGameAndPlayer(req: Request, res: Response, next: NextFun
         res.status(400).json({
             ok: false,
             error: playerLookupResult.error.message,
-        } as APIResponse);
+        } as APIResponse<never>);
         return;
     }
     const player = playerLookupResult.value;
@@ -37,7 +37,7 @@ export function validateTurn(req: Request, res: Response, next: NextFunction): v
         res.status(400).json({
             ok: false,
             error: "It is not your turn yet",
-        } as APIResponse);
+        } as APIResponse<never>);
         return;
     }
     next();
@@ -57,7 +57,7 @@ export async function validatePlacements(req: Request, res: Response, next: Next
             res.status(400).json({
                 ok: false,
                 error: `Ship with id '${shipId}' has invalid ship dimensions`,
-            } as APIResponse);
+            } as APIResponse<never>);
             return;
         }
         if (
@@ -67,7 +67,7 @@ export async function validatePlacements(req: Request, res: Response, next: Next
             res.status(400).json({
                 ok: false,
                 error: `Ship with id '${shipId}' has a fuel tile outside its bounds`,
-            } as APIResponse);
+            } as APIResponse<never>);
             return;
         }
     }
@@ -78,7 +78,7 @@ export async function validatePlacements(req: Request, res: Response, next: Next
             res.status(400).json({
                 ok: false,
                 error: `Ship type '${shipType}' needs to have exactly ${expectedShipCount} ships`,
-            } as APIResponse);
+            } as APIResponse<never>);
             return;
         }
     }

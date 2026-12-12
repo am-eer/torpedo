@@ -19,9 +19,14 @@
     "./validation.ts": {
       "types": "./dist/validation.d.ts",
       "import": "./dist/validation.js"
+    },
+    "./dto.ts": {
+      "types": "./dist/dto.d.ts",
+      "import": "./dist/dto.js"
     }
   },
   "scripts": {
-    "build": "tsc -p tsconfig.json"
+    "build": "tsc -p tsconfig.json",
+    "build:watch": "tsc -p tsconfig.json --watch"
   }
 }

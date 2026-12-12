@@ -1,6 +1,6 @@
 import Board from "./components/Board";
 import ShipPlacer from "./components/ShipPlacer";
-import { PlacementProvider } from "./context/PlacementProvider";
+import { PlacementProvider } from "./context/PlacementContext";
 import { useToast } from "./ui/Toast";
 
 export default function App(): React.JSX.Element {

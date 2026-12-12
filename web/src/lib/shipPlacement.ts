@@ -1,5 +1,6 @@
 import { COL_COUNT, ROW_COUNT, shipSpecs, shipTypeFromId } from "@torpedo/shared/globals.ts";
-import type { PlaceReqBodyBuilder, ShipId, TileCoordinate } from "@torpedo/shared/types.ts";
+import type { PlaceReqBodyBuilder } from "./types";
+import type { ShipId, TileCoordinate } from "@torpedo/shared/types.ts";
 import type { ShipsSchema } from "@torpedo/shared/schemas.ts";
 import type z from "zod";
 

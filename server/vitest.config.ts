@@ -13,7 +13,7 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       exclude: [
-        ...configDefaults.coverage.exclude,
+        ...configDefaults!.coverage!.exclude!,
         'build/**',
         'dist/**',
         '**/*.d.ts',
