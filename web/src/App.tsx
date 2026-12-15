@@ -1,18 +1,21 @@
 import Board from "./components/Board";
-import ShipPlacer from "./components/ShipPlacer";
+import Shipyard from "./components/Shipyard";
+import { BoardProvider } from "./context/BoardContext";
 import { PlacementProvider } from "./context/PlacementContext";
-import { useToast } from "./ui/Toast";
+import Toaster from "./ui/Toaster";
 
 export default function App(): React.JSX.Element {
-    const { ToastContainer } = useToast();
-
     return (
-        <PlacementProvider>
+        <>
             <main className="grid grid-cols-2 gap-4">
-                <Board />
-                <ShipPlacer />
+                <PlacementProvider>
+                    <BoardProvider>
+                        <Board />
+                        <Shipyard />
+                    </BoardProvider>            
+                </PlacementProvider>
             </main>
-            <ToastContainer />
-        </PlacementProvider>
+            <Toaster />
+        </>
     );
 }

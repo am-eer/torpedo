@@ -1,10 +1,10 @@
 import { COL_COUNT, ROW_COUNT, shipTypeFromId } from "@torpedo/shared/globals.ts";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { PlaceReqBodyBuilder } from "../lib/types";
 import type { ShipId, TileCoordinate, Result, APIResponse } from "@torpedo/shared/types.ts";
 import Ship from "./Ship";
-import { ZodError } from "zod";
 import { usePlacementContext } from "../context/PlacementContext";
+import { useBoardContext } from "../context/BoardContext";
 import {
     addFuelTileToShip,
     buildPlaceReqBody,
@@ -17,16 +17,10 @@ import {
 import Button from "../ui/Button";
 import { PlaceReqBodySchema } from "@torpedo/shared/schemas.ts";
 import { apiRequest } from "../lib/network";
-import { useToast } from "../ui/Toast";
+import { showToast } from "../lib/toast";
 import type { PlaceResDTO } from "@torpedo/shared/dto.ts";
-
-const DRAG_THRESHOLD_PX = 5;
-const DOUBLE_CLICK_DELAY_MS = 500;
-
-interface ShipPlacerProps {
-    gameId?: string;
-    playerId?: string;
-}
+import { ZodError } from "zod";
+import { DOUBLE_CLICK_DELAY_MS, DRAG_THRESHOLD_PX, ENABLE_DEBUG_LOGS } from "../lib/globals";
 
 function computeDragSnap(
     clientX: number,
@@ -100,21 +94,24 @@ function computeDragSnap(
     };
 }
 
-export default function ShipPlacer({
-    gameId = "",
-    playerId = "",
-}: ShipPlacerProps): React.JSX.Element {
+interface ShipyardProps {
+    gameId?: string;
+    playerId?: string;
+}
+
+export default function Shipyard({
+    gameId = "-temp-gameId-for-testing-pls-ignore-",
+    playerId = "-temp-player1-for-testing-pls-ignore",
+}: ShipyardProps): React.JSX.Element {
     const [shipPool, setShipPool] = useState<ShipId[]>(Object.keys(shipTypeFromId) as ShipId[]);
     const [placements, setPlacements] = useState<PlaceReqBodyBuilder | null>(null);
     const [shipsById, setShipsById] = useState<Record<ShipId, ShipInstance>>(createInitialShips);
     const [activeDrag, setActiveDrag] = useState<ActiveDragState | null>(null);
-    const { showToast } = useToast();
+    const { boardRef, setBridgeState } = usePlacementContext()!;
+    const { setBoardState } = useBoardContext()!;
+    const isDragging = activeDrag !== null;
+    const isStartBtnEnabled = !isDragging && validatePlacements();
 
-    const placementContext = usePlacementContext();
-    const boardRef = placementContext?.boardRef;
-    const setBridgeState = placementContext?.setBridgeState;
-
-    // const shipsByIdRef = useRef<Record<ShipId, ShipInstance>>(shipsById);
     const pendingClickRef = useRef<{
         shipId: ShipId;
         localRow: number;
@@ -122,32 +119,46 @@ export default function ShipPlacer({
         timerId: ReturnType<typeof setTimeout>;
     } | null>(null);
     const cleanupDragListenersRef = useRef<(() => void) | null>(null);
+    const activeDragShip = activeDrag ? shipsById[activeDrag.shipId] : null;
+    const activeDragIsInvalid = function() {
+        if (!activeDrag?.snappedPosition) return false;
+        const target = shipsById[activeDrag.shipId];
+        if (!target) return false;
 
-    // useEffect(() => {
-    //     shipsByIdRef.current = shipsById;
-    // }, [shipsById]);
+        const candidate: ShipInstance = {
+            ...target,
+            boardPosition: activeDrag.snappedPosition,
+        };
+        const otherPlaced = Object.values(shipsById).filter(
+            (s) => s.id !== activeDrag.shipId && s.boardPosition !== null,
+        );
+        return getInvalidShipIds([...otherPlaced, candidate]).has(activeDrag.shipId);
+    }();
+    const placedCount = placements ? Object.keys(placements.ships).length : 0;
 
-    const validatePlacements = (): boolean => {
+    function validatePlacements(): boolean {
         try {
             PlaceReqBodySchema.parse(placements);
             return true;
         } catch(err) {
-            if (err instanceof ZodError) {
-                err.issues.map((issue) => console.log({
-                        path: issue.path.join('.'),
-                        message: issue.message,
-                    }));
-                };
+            // if (err instanceof ZodError) {
+            //     if(ENABLE_DEBUG_LOGS) {
+            //         err.issues.map((issue) => console.log({
+            //             path: issue.path.join('.'),
+            //             message: issue.message,
+            //         }));
+            //     }
+            // };
             return false;
         }
     }
 
-    const handleStartBtnClick = (): void => {
+    function handleStartBtnClick(): void {
         if(!validatePlacements()) {
             showToast("Please place all ships on board");
             return;
         }
-
+        // console.log(placements);
         apiRequest<PlaceResDTO>("place", "POST", placements!).then((result: Result<APIResponse<PlaceResDTO>,Error>) => {
             if(!result.ok) {
                 console.error(result.error);
@@ -162,61 +173,196 @@ export default function ShipPlacer({
             }
 
             const { board } = apiResBody.data;
-            // todo: temp line to prevent board being unused. remove after testing.
-            console.log(board);
-            // todo: lift board component's boardState state variable into a context so that here, we can set that state using board state received from server
+            setBoardState(board);
+            // todo: remove Shipyard at this point and start showing enemy board
         });
     }
 
-    useEffect(() => {
-        return () => {
-            if (pendingClickRef.current) {
-                clearTimeout(pendingClickRef.current.timerId);
-            }
-            cleanupDragListenersRef.current?.();
+    function placeRandomly(): void {
+        const shipsById = createInitialShips();
+        const nextShipsById = {
+            "patrol-boat-0": {
+                ...shipsById["patrol-boat-0"],
+                dimensions: shipsById["patrol-boat-0"].dimensions.slice().reverse() as [number,number],
+                boardPosition: {
+                    row: 0,
+                    col: 0,
+                },
+            },
+            "patrol-boat-1": {
+                ...shipsById["patrol-boat-1"],
+                dimensions: shipsById["patrol-boat-1"].dimensions.slice().reverse() as [number,number],
+                boardPosition: {
+                    row: 1,
+                    col: 0,
+                },
+            },
+            "patrol-boat-2": {
+                ...shipsById["patrol-boat-2"],
+                dimensions: shipsById["patrol-boat-2"].dimensions.slice().reverse() as [number,number],
+                boardPosition: {
+                    row: 2,
+                    col: 0,
+                },
+            },
+            "patrol-boat-3": {
+                ...shipsById["patrol-boat-3"],
+                dimensions: shipsById["patrol-boat-3"].dimensions.slice().reverse() as [number,number],
+                boardPosition: {
+                    row: 3,
+                    col: 0,
+                },
+            },
+            "submarine-0": {
+                ...shipsById["submarine-0"],
+                dimensions: shipsById["submarine-0"].dimensions.slice().reverse() as [number,number],
+                boardPosition: {
+                    row: 4,
+                    col: 0,
+                },
+            },
+            "submarine-1": {
+                ...shipsById["submarine-1"],
+                dimensions: shipsById["submarine-1"].dimensions.slice().reverse() as [number,number],
+                boardPosition: {
+                    row: 5,
+                    col: 0,
+                },
+            },
+            "submarine-2": {
+                ...shipsById["submarine-2"],
+                dimensions: shipsById["submarine-2"].dimensions.slice().reverse() as [number,number],
+                boardPosition: {
+                    row: 6,
+                    col: 0,
+                },
+            },
+            "warship-0": {
+                ...shipsById["warship-0"],
+                dimensions: shipsById["warship-0"].dimensions.slice().reverse() as [number,number],
+                fuelTiles: [{ row: 0, col: 0, }],
+                boardPosition: {
+                    row: 7,
+                    col: 0,
+                },
+            },
+            "warship-1": {
+                ...shipsById["warship-1"],
+                dimensions: shipsById["warship-1"].dimensions.slice().reverse() as [number,number],
+                fuelTiles: [{ row: 0, col: 0, }],
+                boardPosition: {
+                    row: 8,
+                    col: 0,
+                },
+            },
+            "aircraft-carrier-0": {
+                ...shipsById["aircraft-carrier-0"],
+                dimensions: shipsById["aircraft-carrier-0"].dimensions.slice().reverse() as [number,number],
+                fuelTiles: [{ row: 0, col: 0, }, { row: 1, col: 0, }],
+                boardPosition: {
+                    row: 9,
+                    col: 0,
+                },
+            },
         };
-    }, []);
 
-    const handleRotateShip = useCallback(
-        (shipId: ShipId) => {
-            // const prev = shipsByIdRef.current;
-            const prev = shipsById;
-            const target = prev[shipId];
-            if (!target) return;
-
-            const rotated = rotateShipInstance(target);
-            const next = { ...prev, [shipId]: rotated };
-            // shipsByIdRef.current = next;
-            setShipsById(next);
-
-            if (rotated.boardPosition !== null) {
-                setPlacements(buildPlaceReqBody(next, gameId, playerId));
+        const nextPlacement = {
+            gameId,
+            playerId,
+            ships: {
+                "patrol-boat-0": {
+                    "shipStart": {"row": 0, "col": 0},
+                    "shipEnd": {"row": 0, "col": 1},
+                },
+                "patrol-boat-1": {
+                    "shipStart": {"row": 1, "col": 0},
+                    "shipEnd": {"row": 1, "col": 1},
+                },
+                "patrol-boat-2": {
+                    "shipStart": {"row": 2, "col": 0},
+                    "shipEnd": {"row": 2, "col": 1},
+                },
+                "patrol-boat-3": {
+                    "shipStart": {"row": 3, "col": 0},
+                    "shipEnd": {"row": 3, "col": 1},
+                },
+                "submarine-0": {
+                    "shipStart": {"row": 4, "col": 0},
+                    "shipEnd": {"row": 4, "col": 2},
+                },
+                "submarine-1": {
+                    "shipStart": {"row": 5, "col": 0},
+                    "shipEnd": {"row": 5, "col": 2},
+                },
+                "submarine-2": {
+                    "shipStart": {"row": 6, "col": 0},
+                    "shipEnd": {"row": 6, "col": 2},
+                },
+                "warship-0": {
+                    "shipStart": {"row": 7, "col": 0},
+                    "shipEnd": {"row": 7, "col": 3},
+                    "fuelTile1": {"row": 7, "col": 0},
+                },
+                "warship-1": {
+                    "shipStart": {"row": 8, "col": 0},
+                    "shipEnd": {"row": 8, "col": 3},
+                    "fuelTile1": {"row": 8, "col": 0},
+                },
+                "aircraft-carrier-0": {
+                    "shipStart": {"row": 9, "col": 0},
+                    "shipEnd": {"row": 10, "col": 4},
+                    "fuelTile1": {"row": 9, "col": 1},
+                    "fuelTile2": {"row": 10, "col": 1},
+                }
             }
-        },
-        [gameId, playerId, shipsById],
-    );
+        };
 
-    const handlePlaceFuelTile = useCallback(
-        (shipId: ShipId, localRow: number, localCol: number) => {
-            // const prev = shipsByIdRef.current;
-            const prev = shipsById;
-            const target = prev[shipId];
-            if (!target) return;
+        setShipPool([]);
+        setShipsById(nextShipsById);
+        setPlacements(nextPlacement);
+    }
 
-            const updated = addFuelTileToShip(target, localRow, localCol);
-            if (updated === target) return;
+    function resetPlacements(): void {
+        setShipPool(Object.keys(shipTypeFromId) as ShipId[]);
+        setShipsById(createInitialShips());
+        setPlacements({
+            gameId,
+            playerId,
+            ships: {}
+        });
+    }
 
-            const next = { ...prev, [shipId]: updated };
-            // shipsByIdRef.current = next;
-            setShipsById(next);
+    function handleRotateShip(shipId: ShipId): void {
+        const prev = shipsById;
+        const target = prev[shipId];
+        if (!target) return;
 
-            if (updated.boardPosition !== null) {
-                setPlacements(buildPlaceReqBody(next, gameId, playerId));
-            }
-        },
-        [gameId, playerId, shipsById],
-    );
+        const rotated = rotateShipInstance(target);
+        const next = { ...prev, [shipId]: rotated };
+        setShipsById(next);
 
+        if (rotated.boardPosition !== null) {
+            setPlacements(buildPlaceReqBody(next, gameId, playerId));
+        }
+    };
+
+    function handlePlaceFuelTile(shipId: ShipId, localRow: number, localCol: number) {
+        const prev = shipsById;
+        const target = prev[shipId];
+        if (!target) return;
+
+        const updated = addFuelTileToShip(target, localRow, localCol);
+        if (updated === target) return;
+
+        const next = { ...prev, [shipId]: updated };
+        setShipsById(next);
+
+        if (updated.boardPosition !== null) {
+            setPlacements(buildPlaceReqBody(next, gameId, playerId));
+        }
+    };
+
+    // useCallback is required on handleShipTilePointerDown to prevent infinite renders caused by the useEffect that updates PlacementContext
     const handleShipTilePointerDown = useCallback(
         (
             shipId: ShipId,
@@ -240,7 +386,7 @@ export default function ShipPlacer({
 
             let hasDragged = false;
 
-            const onPointerMove = (moveEvent: PointerEvent) => {
+            function onPointerMove(moveEvent: PointerEvent) {
                 const dist = Math.hypot(moveEvent.clientX - startX, moveEvent.clientY - startY);
                 if (!hasDragged && dist <= DRAG_THRESHOLD_PX) return;
 
@@ -273,14 +419,14 @@ export default function ShipPlacer({
                 });
             };
 
-            const cleanup = () => {
+            function cleanup() {
                 window.removeEventListener("pointermove", onPointerMove);
                 window.removeEventListener("pointerup", onPointerUp);
                 window.removeEventListener("pointercancel", onPointerCancel);
                 cleanupDragListenersRef.current = null;
             };
 
-            const onPointerUp = (endEvent: PointerEvent) => {
+            function onPointerUp(endEvent: PointerEvent) {
                 // console.log("click released");
                 cleanup();
 
@@ -300,7 +446,6 @@ export default function ShipPlacer({
 
                     setActiveDrag(null);
 
-                    // const prev = shipsByIdRef.current;
                     const prev = shipsById;
                     const target = prev[shipId];
                     if (!target) return;
@@ -311,7 +456,6 @@ export default function ShipPlacer({
                             boardPosition: snap.snappedPosition,
                         };
                         const next = { ...prev, [shipId]: nextShip };
-                        // shipsByIdRef.current = next;
                         setShipsById(next);
                         setShipPool((pool) => pool.filter((id) => id !== shipId));
                         setPlacements(buildPlaceReqBody(next, gameId, playerId));
@@ -322,7 +466,6 @@ export default function ShipPlacer({
                             boardPosition: null,
                         };
                         const next = { ...prev, [shipId]: nextShip };
-                        // shipsByIdRef.current = next;
                         setShipsById(next);
                         setShipPool((pool) => (pool.includes(shipId) ? pool : [...pool, shipId]));
                         setPlacements(buildPlaceReqBody(next, gameId, playerId));
@@ -355,7 +498,7 @@ export default function ShipPlacer({
                 }
             };
 
-            const onPointerCancel = () => {
+            function onPointerCancel() {
                 cleanup();
                 setActiveDrag(null);
             };
@@ -365,8 +508,7 @@ export default function ShipPlacer({
             window.addEventListener("pointermove", onPointerMove);
             window.addEventListener("pointerup", onPointerUp);
             window.addEventListener("pointercancel", onPointerCancel);
-        },
-        [boardRef, gameId, handlePlaceFuelTile, handleRotateShip, playerId, shipsById],
+        }, [boardRef, gameId, handlePlaceFuelTile, handleRotateShip, playerId, shipsById]
     );
 
     useEffect(() => {
@@ -379,27 +521,19 @@ export default function ShipPlacer({
         });
     }, [setBridgeState, shipsById, activeDrag?.shipId, handleShipTilePointerDown]);
 
-    const activeDragShip = activeDrag ? shipsById[activeDrag.shipId] : null;
-    const activeDragIsInvalid = useMemo(() => {
-        if (!activeDrag?.snappedPosition) return false;
-        const target = shipsById[activeDrag.shipId];
-        if (!target) return false;
-
-        const candidate: ShipInstance = {
-            ...target,
-            boardPosition: activeDrag.snappedPosition,
+    useEffect(() => {
+        return () => {
+            if (pendingClickRef.current) {
+                clearTimeout(pendingClickRef.current.timerId);
+            }
+            cleanupDragListenersRef.current?.();
         };
-        const otherPlaced = Object.values(shipsById).filter(
-            (s) => s.id !== activeDrag.shipId && s.boardPosition !== null,
-        );
-        return getInvalidShipIds([...otherPlaced, candidate]).has(activeDrag.shipId);
-    }, [activeDrag, shipsById]);
-
-    const placedCount = placements ? Object.keys(placements.ships).length : 0;
+    }, []);
 
     return (
-        <div className="grid grid-rows-[9fr_1fr] row-gap-2 size-168">
-            <div className="flex flex-wrap gap-3 items-start" data-placed-count={placedCount}>
+        <div className="grid grid-rows-[9fr_1fr] gap-y-3 size-168">
+            <div className="flex flex-wrap gap-3 items-start p-3 border border-gray-300 relative" data-placed-count={placedCount}>
+                <div className="absolute inset-0 m-auto opacity-15 text-6xl size-fit select-none">Shipyard</div>
                 {shipPool.map((shipId) => {
                     const ship = shipsById[shipId];
                     const isBeingDragged = activeDrag?.shipId === shipId;
@@ -431,7 +565,11 @@ export default function ShipPlacer({
                     />
                 )}
             </div>
-            <Button className="w-5/16 mx-auto" disabled={!validatePlacements()} onClick={handleStartBtnClick}>Start</Button>
+            <div className="flex gap-4 justify-center">
+                <Button className="w-1/4" variant="normal" onClick={placeRandomly}>Random</Button>
+                <Button className="w-1/4" variant="arrow" disabled={!isStartBtnEnabled} onClick={handleStartBtnClick}>Start</Button>
+                <Button className="w-1/4" variant="normal" onClick={resetPlacements}>Reset</Button>
+            </div>
         </div>
     );
 }

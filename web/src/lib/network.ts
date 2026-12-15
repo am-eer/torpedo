@@ -3,11 +3,14 @@ import { type APIResponse, type Result } from "@torpedo/shared/types.ts";
 
 type HttpMethod = "GET" | "POST";
 
-export async function apiRequest<T>(path: string, method: HttpMethod = "GET", body?: object): Promise<Result<APIResponse<T>,Error>> {
+export async function apiRequest<T>(path: string, method: HttpMethod = "GET", body?: any): Promise<Result<APIResponse<T>,Error>> {
     const url = `${API_BASE}/${path}`;
     const options = {
         method,
         body: method === "POST" && body !== undefined ? JSON.stringify(body) : undefined,
+        headers: {
+            "Content-type": "application/json; charset=UTF-8"
+        }
     };
 
     try {

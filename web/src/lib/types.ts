@@ -1,7 +1,8 @@
-import type { ShipId } from "@torpedo/shared/types.ts";
+import type { GridTile, ShipId } from "@torpedo/shared/types.ts";
 import type { ShipInstance } from "../lib/shipPlacement";
 import type { ShipsSchema } from "@torpedo/shared/schemas.ts";
 import z from "zod";
+import type { Dispatch, SetStateAction } from "react";
 
 export type ShipTilePointerDownHandler = (
     shipId: ShipId,
@@ -18,7 +19,12 @@ export interface PlacementBridgeState {
 
 export interface PlacementContextValue extends PlacementBridgeState {
     boardRef: React.RefObject<HTMLDivElement | null>;
-    setBridgeState: (next: PlacementBridgeState) => void;
+    setBridgeState: Dispatch<SetStateAction<PlacementBridgeState>>;
+}
+
+export interface BoardContextValue {
+    boardState: GridTile[][];
+    setBoardState: (next: GridTile[][]) => void;
 }
 
 export interface PlaceReqBodyBuilder {

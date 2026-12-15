@@ -1,48 +1,26 @@
-import { TileState, type GridTile } from "@torpedo/shared/types.ts";
+import { TileState } from "@torpedo/shared/types.ts";
 import Tile from "./Tile";
 import Ship from "./Ship";
 import { ROW_COUNT, COL_COUNT } from "@torpedo/shared/globals.ts";
-import { useMemo, useState } from "react";
 import { usePlacementContext } from "../context/PlacementContext";
+import { useBoardContext } from "../context/BoardContext";
 import { getInvalidShipIds } from "../lib/shipPlacement";
-
-function getInitialBoardState(): GridTile[][] {
-    const boardState = [] as GridTile[][];
-
-    for (let i = 0; i < ROW_COUNT; i++) {
-        const row: GridTile[] = [];
-        for (let j = 0; j < COL_COUNT; j++) {
-            row.push({
-                state: TileState.WATER,
-            });
-        }
-        boardState.push(row);
-    }
-
-    return boardState;
-}
 
 interface BoardProps {
     isEnemy?: boolean;
 }
 
 export default function Board({ isEnemy = false }: BoardProps): React.JSX.Element {
-    const [boardState] = useState<GridTile[][]>(getInitialBoardState);
+    const { boardState } = useBoardContext()!;
     const placementContext = usePlacementContext();
 
-    const visiblePlacedShips = useMemo(() => {
-        if (isEnemy || !placementContext) return [];
-        return placementContext.placedShips.filter(
-            (ship) => ship.id !== placementContext.activeDragShipId,
-        );
-    }, [isEnemy, placementContext]);
-
-    const invalidShipIds = useMemo(
-        () => getInvalidShipIds(visiblePlacedShips),
-        [visiblePlacedShips],
+    const visiblePlacedShips = isEnemy || !placementContext ? [] : placementContext.placedShips.filter(
+        (ship) => ship.id !== placementContext.activeDragShipId,
     );
 
-    const displayBoardState = useMemo(() => {
+    const invalidShipIds = getInvalidShipIds(visiblePlacedShips);
+
+    const displayBoardState = function() {
         if (isEnemy || visiblePlacedShips.length === 0) return boardState;
 
         const nextGrid = boardState.map((row) => row.map((tile) => ({ ...tile })));
@@ -62,7 +40,7 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
             }
         }
         return nextGrid;
-    }, [boardState, invalidShipIds, isEnemy, visiblePlacedShips]);
+    }();
 
     return (
         <div

@@ -10,7 +10,7 @@ export interface ShipInstance {
     dimensions: [number, number];
     /** Local fuel tile coordinates (0-indexed within ship bounds), ordered oldest to newest */
     fuelTiles: TileCoordinate[];
-    /** Top-left coordinate on the Board grid, or null if still in ShipPlacer */
+    /** Top-left coordinate on the Board grid, or null if still in Shipyard */
     boardPosition: TileCoordinate | null;
 }
 

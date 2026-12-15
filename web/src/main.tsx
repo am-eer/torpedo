@@ -10,7 +10,7 @@ if(!RootElement) {
 } else {
     createRoot(RootElement).render(
         <StrictMode>
-            <App />
+                <App />
         </StrictMode>,
     );
 }

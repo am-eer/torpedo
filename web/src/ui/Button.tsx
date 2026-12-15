@@ -5,6 +5,7 @@ interface ButtonProps {
   onClick?: () => void,
   className?: string,
   disabled?: boolean,
+  variant?: "arrow" | "normal";
 };
 
 export default function Button({
@@ -12,6 +13,7 @@ export default function Button({
   onClick,
   className = "",
   disabled = false,
+  variant = "normal",
 }: ButtonProps) {
   return (
     <button
@@ -19,7 +21,7 @@ export default function Button({
       className={`
         group relative inline-flex items-center justify-center
         rounded-full bg-[#0A0A0A] px-6 py-3
-        text-base font-medium text-white
+        text-[1.25rem] font-medium text-white
         shadow-[0_2px_4px_rgba(0,0,0,0.12)]
         transition-all duration-300 ease-out
         hover:-translate-y-1
@@ -33,20 +35,22 @@ export default function Button({
       `}
       disabled={disabled}
     >
-      <span className="flex items-center justify-center gap-2 transition-transform duration-300 ease-out group-hover:-translate-x-2">
+      <span className={`flex items-center justify-center gap-2 transition-transform duration-300 ease-out ${variant === "arrow" ? "group-hover:-translate-x-2" : ""}`}>
         {children}
 
-        <ArrowRight
-          size={16}
-          strokeWidth={1.8}
-          className="
-            absolute left-full ml-1 mt-1
-            -translate-x-1 opacity-0
-            transition-all duration-300 ease-out
-            group-hover:translate-x-0
-            group-hover:opacity-100
-          "
-        />
+        {variant === "arrow" && (
+          <ArrowRight
+            size={16}
+            strokeWidth={1.8}
+            className="
+              absolute left-full ml-1 mt-1
+              -translate-x-1 opacity-0
+              transition-all duration-300 ease-out
+              group-hover:translate-x-0
+              group-hover:opacity-100
+            "
+          />
+        )}
       </span>
     </button>
   );
