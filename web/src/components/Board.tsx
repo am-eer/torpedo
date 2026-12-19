@@ -1,10 +1,12 @@
+import { useDroppable } from "@dnd-kit/react";
+import { COL_COUNT, ROW_COUNT } from "@torpedo/shared/globals.ts";
+import { BOARD_DROPPABLE_ID } from "../lib/globals";
 import { TileState } from "@torpedo/shared/types.ts";
-import Tile from "./Tile";
-import Ship from "./Ship";
-import { ROW_COUNT, COL_COUNT } from "@torpedo/shared/globals.ts";
-import { usePlacementContext } from "../context/PlacementContext";
 import { useBoardContext } from "../context/BoardContext";
-import { getInvalidShipIds } from "../lib/shipPlacement";
+import { usePlacementContext } from "../context/PlacementContext";
+import { getInvalidShipIds } from "../lib/ship-placement";
+import { DraggableShip } from "./Ship";
+import Tile from "./Tile";
 
 interface BoardProps {
     isEnemy?: boolean;
@@ -14,8 +16,15 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
     const { boardState } = useBoardContext()!;
     const placementContext = usePlacementContext();
 
-    const visiblePlacedShips = isEnemy || !placementContext ? [] : placementContext.placedShips.filter(
-        (ship) => ship.id !== placementContext.activeDragShipId,
+    useDroppable({
+        id: isEnemy ? "enemy-board" : BOARD_DROPPABLE_ID,
+        disabled: isEnemy,
+        element: !isEnemy ? placementContext?.boardRef : undefined,
+    });
+
+    const placedShips = isEnemy || !placementContext ? [] : placementContext.placedShips;
+    const visiblePlacedShips = placedShips.filter(
+        (ship) => ship.id !== placementContext?.activeDragShipId,
     );
 
     const invalidShipIds = getInvalidShipIds(visiblePlacedShips);
@@ -45,7 +54,6 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
     return (
         <div
             ref={!isEnemy ? placementContext?.boardRef : undefined}
-            data-testid="board-grid"
             className="relative grid grid-cols-12 w-fit"
         >
             {displayBoardState.map((row, i) =>
@@ -53,18 +61,18 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
             )}
 
             {!isEnemy &&
-                visiblePlacedShips.map((ship) => {
+                placedShips.map((ship) => {
                     if (!ship.boardPosition) return null;
                     const { row, col } = ship.boardPosition;
+                    const isBeingDragged = ship.id === placementContext?.activeDragShipId;
                     return (
-                        <Ship
+                        <DraggableShip
                             key={ship.id}
-                            shipId={ship.id}
-                            dimensions={ship.dimensions}
-                            fuelTiles={ship.fuelTiles}
-                            isInvalid={invalidShipIds.has(ship.id)}
-                            onTilePointerDown={(e, localRow, localCol) =>
-                                placementContext?.onShipTilePointerDown?.(
+                            ship={ship}
+                            isHidden={isBeingDragged}
+                            isInvalid={!isBeingDragged && invalidShipIds.has(ship.id)}
+                            onTileClick={(e, localRow, localCol) =>
+                                placementContext?.onShipTileClick?.(
                                     ship.id,
                                     e,
                                     localRow,

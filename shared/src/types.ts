@@ -44,18 +44,6 @@ export interface TileCoordinate {
     col: number,
 }
 
-export interface ShipCorners {
-    shipStart: TileCoordinate | undefined,
-    shipEnd: TileCoordinate | undefined,
-}
-
-export type ShipPlacement = {
-    shipStart: TileCoordinate,
-    shipEnd: TileCoordinate,
-    fuelTile1?: TileCoordinate,
-    fuelTile2?: TileCoordinate,
-};
-
 export const shipTypes = [
     "patrol-boat",
     "submarine",
@@ -101,4 +89,14 @@ export type SchemaValidator = (req: Request, res: Response, next: NextFunction) 
 export interface TokenRecord {
     lastWithdrawnAt: number,
     tokensLeftAfterWithdrawal: number,
+}
+
+export interface ShipInstance {
+    id: ShipId;
+    /** Current orientation dimensions as [rows, cols] */
+    dimensions: [number, number];
+    /** Local fuel tile coordinates (0-indexed within ship bounds), ordered oldest to newest */
+    fuelTiles: TileCoordinate[];
+    /** Top-left coordinate on the Board grid, or null if still in Shipyard */
+    boardPosition: TileCoordinate | null;
 }

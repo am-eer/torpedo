@@ -1,12 +1,14 @@
 import express, { type Request, type Response } from "express";
 import { PORT } from "./lib/globals.ts";
-import { LogLevel, type ShipId, type ShipPlacement, type APIResponse } from "@torpedo/shared/types.ts";
-import { validateAttackReqBody, validateJoinReqBody, validatePlaceReqBody } from "@torpedo/shared/validation.ts";
+import { LogLevel, type ShipId, type ShipInstance, type APIResponse } from "@torpedo/shared/types.ts";
+import { validateAttackReqBody, validateJoinReqBody, validatePlaceReqBody } from "./lib/middleware.ts";
 import { log } from "./lib/logging.ts";
 import Game from "./Game.ts";
 import rateLimit from "./lib/rate-limit.ts";
 import { validateGameAndPlayer, validatePlacements, validateTurn } from "./lib/middleware.ts";
 import type { AttackResDTO, HostResDTO, JoinResDTO, PlaceResDTO } from "@torpedo/shared/dto.ts";
+import http from "node:http";
+import { Server } from "socket.io";
 
 const mainRouter = express.Router();
 mainRouter.use(express.json());
@@ -41,40 +43,38 @@ mainRouter.post("/join", validateJoinReqBody, (req: Request, res: Response): voi
         return;
     }
 
-    if (!game.getIsFull()) {
-        const player2Id = game!.getPlayer2Id();
-        game.setIsFull(true);
-        res.json({
-            ok: true,
-            data: {
-                gameId,
-                playerId: player2Id,
-            },
-        } as APIResponse<JoinResDTO>);
-    } else {
+    if(game.getIsFull()) {
         res.json({
             ok: false,
             error: `Game of ID ${gameId} is full`,
-        } as APIResponse<never>)
+        } as APIResponse<never>);
+        return;
     }
+
+    const player2Id = game!.getPlayer2Id();
+    game.setIsFull(true);
+    res.json({
+        ok: true,
+        data: {
+            gameId,
+            playerId: player2Id,
+        },
+    } as APIResponse<JoinResDTO>);
 });
 
 mainRouter.post("/place", validatePlaceReqBody, validateGameAndPlayer, validatePlacements, (req: Request, res: Response): void => {
     const { game, player, ships } = req.body;
 
-    for (const [shipId, placement] of Object.entries(ships) as [ShipId, ShipPlacement][]) {
+    for (const [shipId, shipInstance] of Object.entries(ships) as [ShipId, ShipInstance][]) {
         const addShipResult = player.board.addShip(
             shipId,
-            placement.shipStart,
-            placement.shipEnd,
-            placement.fuelTile1,
-            placement.fuelTile2,
+            shipInstance,
         );
 
         if (!addShipResult.ok) {
             res.status(400).json({
                 ok: false,
-                error: `Ship with id '${shipId}' overlaps with another ship`,
+                error: addShipResult.error.message,
             } as APIResponse<never>);
             return;
         }
@@ -119,6 +119,62 @@ mainRouter.post("/attack", validateAttackReqBody, validateGameAndPlayer, validat
 export const app = express();
 app.use("/api/v1", mainRouter);
 
-app.listen(PORT, (): void => {
+const httpServer = http.createServer(app);
+const io = new Server(httpServer, {
+    // cors: { origin: "http://127.0.0.1:5173" },
+});
+
+io.on("connection", (socket) => {
+  socket.on("game:join", async (data, callback) => {
+    if(data === undefined || data === null || Array.isArray(data) || typeof data !== "object") {
+        callback?.({
+            ok: false,
+            error: "Invalid data sent",
+        });
+        return;
+    }
+    const { gameId, playerId } = data;
+
+    if(gameId === undefined || playerId === undefined) {
+        callback?.({
+            ok: false,
+            error: "Missing gameId and/or playerId",
+        });
+        return;
+    }
+    
+    const gameLookupResult = Game.getGameHavingId(gameId);
+    if(!gameLookupResult.ok) {
+        callback?.({
+            ok: false,
+            error: "Invalid gameId",
+        });
+        return;
+    }
+
+    const game = gameLookupResult.value;
+    const playerLookupResult = game.getPlayer(playerId);
+    if(!playerLookupResult.ok) {
+        callback?.({
+            ok: false,
+            error: playerLookupResult.error,
+        });
+        return;
+    }
+
+    await socket.join(gameId);
+    socket.to(gameId).emit('room:joined', { playerId });
+    callback?.({ 
+        ok: true,
+        message: "Joined game",
+    });
+  });
+
+  socket.on("disconnect", () => {
+    // Socket.IO automatically removes socket from all rooms, no manual cleanup needed
+  });
+});
+
+httpServer.listen(PORT, (): void => {
     log(LogLevel.INFO, `Server started on port ${PORT}`);
 });

@@ -11,7 +11,10 @@ export default function App(): React.JSX.Element {
                 <PlacementProvider>
                     <BoardProvider>
                         <Board />
-                        <Shipyard />
+                        <Shipyard 
+                            gameId = "-temp-gameId-for-testing-pls-ignore-" 
+                            playerId = "-temp-player1-for-testing-pls-ignore" 
+                        />
                     </BoardProvider>            
                 </PlacementProvider>
             </main>

@@ -1,0 +1,21 @@
+# Prompts
+
+- drag n drop UI
+    - implement a drag and drop feature for users to drag ships from Shipyard component into the Board component
+    - both before and after a ship is dragged and dropped, single click on any of its tile must rotate it, and double click on any of its tile must place a fuel tile. if fuel count is exceeded, oldest tile needs to be removed
+    - once a ship is within the boundary of the Board component, it needs to snap to the grid both when moved and when dropped within the grid
+    - after dropping a ship on the Board component or after rotating a ship already on the board, if position is invalid, mark the ship with a red border. validate position of a ship on the Board component based on these rules:
+        - all tiles need to be inside the board's grid
+        - no overlap with other ships
+    - every positional update must update the state variable of Shipyard component, called placements, in a way that conforms with @torpedo/shared/types.ts/PlaceReqBodyBuilder while ships are still being placed
+- drag n drop UI using dnd-kit
+    - write very human-readable code, dont make 1 file too long, but dont make too many new files, try to not add an external npm library unless absolutely necessary, use modern best practices and react 19 & typescript 7 idiomatic patterns, explain the main things you added and how your code works in the end
+    - this is fullstack typescript project that supports npm workspaces. it is a web-based battleship-like game with some new features & rules. the web workspace is a vite react typescsript tailwindcss project with lucide-react icons and react compiler. you must make changes only in the web workspace
+    - it already has a shipyard component from where ships are dragged and placed onto the board component. but the code uses react state variables to manage drag state, hence causes too many rerenders and hence is inefficient
+    - use dnd-kit typescript npm library (i have already installed it) to re-implement the drag and drop functionality
+    - preserve all existing behavior. just replace the underlying logic to use dnd-kit instead of (react state + custom mouse pointer event handlers)
+    - some examples of existing behavior that need to be stay the same after your refactor are:
+        - single click on a ship component's tile rotates it
+        - double click on a ship component's tile marks that tile to be a fuel cell, for warship and aircraft carrier ships
+        - dragging a ship onto or within the Board contantly snaps it to a Board tile, during and after the drag
+        - dragging and dropping a ship outside the board takes the ship back into the shipyard

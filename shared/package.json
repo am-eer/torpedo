@@ -16,10 +16,6 @@
       "types": "./dist/types.d.ts",
       "import": "./dist/types.js"
     },
-    "./validation.ts": {
-      "types": "./dist/validation.d.ts",
-      "import": "./dist/validation.js"
-    },
     "./dto.ts": {
       "types": "./dist/dto.d.ts",
       "import": "./dist/dto.js"

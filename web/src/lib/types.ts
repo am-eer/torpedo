@@ -1,12 +1,11 @@
-import type { GridTile, ShipId } from "@torpedo/shared/types.ts";
-import type { ShipInstance } from "../lib/shipPlacement";
+import type { GridTile, ShipId, ShipInstance } from "@torpedo/shared/types.ts";
 import type { ShipsSchema } from "@torpedo/shared/schemas.ts";
 import z from "zod";
 import type { Dispatch, SetStateAction } from "react";
 
-export type ShipTilePointerDownHandler = (
+export type ShipTileClickHandler = (
     shipId: ShipId,
-    e: React.PointerEvent<HTMLDivElement>,
+    e: React.MouseEvent<HTMLDivElement>,
     localRow: number,
     localCol: number,
 ) => void;
@@ -14,7 +13,7 @@ export type ShipTilePointerDownHandler = (
 export interface PlacementBridgeState {
     placedShips: ShipInstance[];
     activeDragShipId: ShipId | null;
-    onShipTilePointerDown: ShipTilePointerDownHandler | null;
+    onShipTileClick: ShipTileClickHandler | null;
 }
 
 export interface PlacementContextValue extends PlacementBridgeState {

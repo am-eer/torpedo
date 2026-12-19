@@ -13,5 +13,5 @@
 }
 
 @utility tile {
-    @apply size-14 border grid place-items-center;
+    @apply size-14 border-1 border-gray-100 grid place-items-center;
 }

@@ -1,7 +1,7 @@
 import { TileState, type GridTile } from "@torpedo/shared/types.ts";
 
 interface TileProps extends GridTile {
-    onPointerDown?: (e: React.PointerEvent<HTMLDivElement>) => void;
+    onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
     className?: string;
 }
 
@@ -9,7 +9,7 @@ interface TileProps extends GridTile {
 export default function Tile({
     state,
     shipId = undefined,
-    onPointerDown,
+    onClick,
     className = "",
 }: TileProps): React.JSX.Element {
     const colorMap: Record<TileState, string> = {
@@ -23,7 +23,7 @@ export default function Tile({
         <div
             data-ship-id={shipId}
             data-tile-state={state}
-            onPointerDown={onPointerDown}
+            onClick={onClick}
             className={`tile ${colorMap[state]} ${className}`}
         />
     );

@@ -1,4 +1,4 @@
-import { LogLevel, TileState } from "@torpedo/shared/types.ts";
+import { LogLevel, TileState, type ShipInstance } from "@torpedo/shared/types.ts";
 import type { AttackResult } from "./lib/types.ts";
 import type { GridTile, Result, ShipId, TileCoordinate } from "@torpedo/shared/types.ts";
 import StateManager from "./StateManager.ts";
@@ -63,9 +63,14 @@ export default class Board {
         }
     }
 
-    addShip(shipId: ShipId, shipStart: TileCoordinate, shipEnd: TileCoordinate, fuelTile1?: TileCoordinate, fuelTile2?: TileCoordinate): Result<void, Error> {
-        for (let i = shipStart.row; i <= shipEnd.row; i++) {
-            for (let j = shipStart.col; j <= shipEnd.col; j++) {
+    addShip(shipId: ShipId, shipInstance: ShipInstance): Result<void, Error> {
+        const startRow = shipInstance.boardPosition!.row;
+        const endRow = startRow + shipInstance.dimensions[0]-1;
+        const startCol = shipInstance.boardPosition!.col;
+        const endCol = startCol + shipInstance.dimensions[1]-1;
+
+        for (let i = startRow; i <= endRow; i++) {
+            for (let j = startCol; j <= endCol; j++) {
                 if (this.#grid[i]![j]!.state !== TileState.WATER) {
                     this.reset();
 
@@ -82,20 +87,28 @@ export default class Board {
             }
         }
 
-        if (fuelTile1 !== undefined) {
-            this.#grid[fuelTile1.row]![fuelTile1.col] = {
+        if (1 <= shipInstance.fuelTiles.length) {
+            const fuelTile = shipInstance.fuelTiles[0]!;
+            const row = startRow + fuelTile.row;
+            const col = startCol + fuelTile.col;
+
+            this.#grid[row]![col] = {
                 state: TileState.FUEL,
                 shipId,
             };
         }
-        if (fuelTile2 !== undefined) {
-            this.#grid[fuelTile2.row]![fuelTile2.col] = {
+        if (shipInstance.fuelTiles.length === 2) {
+            const fuelTile = shipInstance.fuelTiles[1]!;
+            const row = startRow + fuelTile.row;
+            const col = startCol + fuelTile.col;
+
+            this.#grid[row]![col] = {
                 state: TileState.FUEL,
                 shipId,
             };
         }
 
-        this.#state.initializeCorners(shipId, shipStart, shipEnd);
+        this.#state.addShipInstance(shipId, shipInstance);
 
         return {
             ok: true,
@@ -103,10 +116,13 @@ export default class Board {
         };
     }
 
-    explodeShip(shipId: ShipId) {
-        const { shipStart: tile1, shipEnd: tile2 } = this.#state.getCorners(shipId);
-        const { row: shipStartRow, col: shipStartCol } = tile1!;
-        const { row: shipEndRow, col: shipEndCol } = tile2!;
+    explodeShip(shipId: ShipId): void {
+        const shipInstance = this.#state.getShipInstance(shipId);
+
+        const shipStartRow = shipInstance.boardPosition!.row;
+        const shipEndRow = shipStartRow + shipInstance.dimensions[0]-1;
+        const shipStartCol = shipInstance.boardPosition!.col;
+        const shipEndCol = shipStartCol + shipInstance.dimensions[1]-1;
 
         const explosionStart = {
             row: Math.min(shipStartRow, shipEndRow) - 1,
