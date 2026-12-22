@@ -31,3 +31,8 @@ export interface PlaceReqBodyBuilder {
     playerId: string,
     ships: Partial<z.infer<typeof ShipsSchema>>,
 }
+
+export interface Ids {
+    gameId: string,
+    playerId: string,
+}

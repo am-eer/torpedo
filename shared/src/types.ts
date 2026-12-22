@@ -6,9 +6,9 @@ export enum LogLevel {
     ERROR,
 }
 
-export type Result<T,E> = (
+export type Result<T> = (
     | { ok: true, value: T }
-    | { ok: false, error: E }
+    | { ok: false, error: Error }
 );
 
 export enum TileState {
@@ -64,12 +64,12 @@ export type ShipSpecs = Record<ShipType,ShipDetails>;
 export type APIResponse<T> = | {
     ok: true,
     message: string,
-    data: never,
+    data?: never,
 }
 | {
     ok: true,
     data: T,
-    message: never,
+    message?: never,
 }
 | {
     ok: false,
@@ -92,11 +92,39 @@ export interface TokenRecord {
 }
 
 export interface ShipInstance {
-    id: ShipId;
-    /** Current orientation dimensions as [rows, cols] */
-    dimensions: [number, number];
-    /** Local fuel tile coordinates (0-indexed within ship bounds), ordered oldest to newest */
-    fuelTiles: TileCoordinate[];
-    /** Top-left coordinate on the Board grid, or null if still in Shipyard */
-    boardPosition: TileCoordinate | null;
+    id: ShipId,
+    // current orientation dimensions as [rows, cols]
+    dimensions: [number, number],
+    // local fuel tile coordinates (0-indexed within ship bounds), ordered oldest to newest
+    fuelTiles: TileCoordinate[],
+    // top-left coordinate on the Board grid, or null if still in Shipyard
+    boardPosition: TileCoordinate | null,
+}
+
+export interface ClientToServerEvents {
+  "game:join": (
+    data: { gameId: string, playerId: string, },
+    callback: (response: APIResponse<PlayerIdentity[]>) => void
+  ) => void,
+
+  "game:leave": (data: { gameId: string, playerId: string, }) => void,
+}
+
+export interface ServerToClientEvents {
+  "game:attacked": (board: GridTile[][]) => void,
+  "game:player-joined": (player: PlayerIdentity) => void,
+  "game:player-left": (player: PlayerIdentity) => void,
+  "game:error": (message: string) => void,
+}
+
+export interface InterServerEvents {}
+
+export interface SocketData {
+    gameId: string,
+    playerId: string,
+}
+
+export interface PlayerIdentity {
+  id: string,
+  name: string,
 }

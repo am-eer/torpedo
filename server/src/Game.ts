@@ -1,8 +1,8 @@
+import { GAME_COUNT_CAPACITY } from "./lib/globals.ts";
 import Player from "./Player.ts";
 import type { Result } from "@torpedo/shared/types.ts";
 
 export default class Game {
-    static GAME_COUNT_CAPACITY: number = 64;
     static games = new Map<string, Game>();
 
     static {
@@ -13,7 +13,7 @@ export default class Game {
     }
 
     static registerGame(game: Game): void {
-        if (Game.games.size === Game.GAME_COUNT_CAPACITY) {
+        if (Game.games.size === GAME_COUNT_CAPACITY) {
             const firstGameId = Game.games.keys().next().value!;
             Game.games.delete(firstGameId);
         }
@@ -21,7 +21,7 @@ export default class Game {
         Game.games.set(game.#id, game);
     }
 
-    static getGameHavingId(gameId: string): Result<Game, Error> {
+    static getGameHavingId(gameId: string): Result<Game> {
         const game = Game.games.get(gameId);
         if (game === undefined) return { ok: false, error: new Error(`Game with id ${gameId} does not exist`) };
         return { ok: true, value: game };
@@ -62,12 +62,17 @@ export default class Game {
         return this.#player2.getId();
     }
 
-    getPlayer(playerId: string): Result<Player, Error> {
+    getPlayer(playerId: string): Result<Player> {
         switch (playerId) {
             case this.getPlayer1Id(): return { ok: true, value: this.#player1 };
             case this.getPlayer2Id(): return { ok: true, value: this.#player2 };
             default: return { ok: false, error: new Error(`Player with id ${playerId} is not part of game with id ${this.#id}`) };
         }
+    }
+
+    getPlayers(): Player[] {
+        if(this.#isFull) return [this.#player1, this.#player2];
+        return [this.#player1];
     }
 
     isPlayer1Turn(): boolean {
@@ -93,7 +98,7 @@ export default class Game {
         this.#isFull = state;
     }
 
-    getEnemy(player: Player): Result<Player, Error> {
+    getEnemy(player: Player): Result<Player> {
         switch (player) {
             case this.#player1: return { ok: true, value: this.#player2 };
             case this.#player2: return { ok: true, value: this.#player1 };

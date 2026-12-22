@@ -103,7 +103,7 @@ export default function Shipyard({
             return;
         }
 
-        apiRequest<PlaceResDTO>("place", "POST", placements!).then((result: Result<APIResponse<PlaceResDTO>, Error>) => {
+        apiRequest<PlaceResDTO>("place", "POST", placements!).then((result: Result<APIResponse<PlaceResDTO>>) => {
             if (!result.ok) {
                 console.error(result.error);
                 showToast("Network error, please try later");
@@ -116,7 +116,7 @@ export default function Shipyard({
                 return;
             }
 
-            const { board } = apiResBody.data;
+            const { board } = apiResBody.data!;
             setBoardState(board);
             // todo: remove Shipyard at this point and start showing enemy board
         });

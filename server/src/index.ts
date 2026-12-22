@@ -1,6 +1,6 @@
 import express, { type Request, type Response } from "express";
 import { PORT } from "./lib/globals.ts";
-import { LogLevel, type ShipId, type ShipInstance, type APIResponse } from "@torpedo/shared/types.ts";
+import { LogLevel, type ShipId, type ShipInstance, type APIResponse, type ClientToServerEvents, type ServerToClientEvents, type InterServerEvents, type SocketData } from "@torpedo/shared/types.ts";
 import { validateAttackReqBody, validateJoinReqBody, validatePlaceReqBody } from "./lib/middleware.ts";
 import { log } from "./lib/logging.ts";
 import Game from "./Game.ts";
@@ -9,6 +9,7 @@ import { validateGameAndPlayer, validatePlacements, validateTurn } from "./lib/m
 import type { AttackResDTO, HostResDTO, JoinResDTO, PlaceResDTO } from "@torpedo/shared/dto.ts";
 import http from "node:http";
 import { Server } from "socket.io";
+import { registerHandlers } from "./lib/websocket.ts";
 
 const mainRouter = express.Router();
 mainRouter.use(express.json());
@@ -27,7 +28,7 @@ mainRouter.post("/host", (_req: Request, res: Response): void => {
         ok: true,
         data: {
             gameId: game.getId(),
-            playerId: game.getPlayer1Id(),
+            // playerId: game.getPlayer1Id(),
         },
     } as APIResponse<HostResDTO>);
 });
@@ -56,7 +57,6 @@ mainRouter.post("/join", validateJoinReqBody, (req: Request, res: Response): voi
     res.json({
         ok: true,
         data: {
-            gameId,
             playerId: player2Id,
         },
     } as APIResponse<JoinResDTO>);
@@ -118,62 +118,15 @@ mainRouter.post("/attack", validateAttackReqBody, validateGameAndPlayer, validat
 
 export const app = express();
 app.use("/api/v1", mainRouter);
-
 const httpServer = http.createServer(app);
-const io = new Server(httpServer, {
-    // cors: { origin: "http://127.0.0.1:5173" },
-});
 
-io.on("connection", (socket) => {
-  socket.on("game:join", async (data, callback) => {
-    if(data === undefined || data === null || Array.isArray(data) || typeof data !== "object") {
-        callback?.({
-            ok: false,
-            error: "Invalid data sent",
-        });
-        return;
-    }
-    const { gameId, playerId } = data;
-
-    if(gameId === undefined || playerId === undefined) {
-        callback?.({
-            ok: false,
-            error: "Missing gameId and/or playerId",
-        });
-        return;
-    }
-    
-    const gameLookupResult = Game.getGameHavingId(gameId);
-    if(!gameLookupResult.ok) {
-        callback?.({
-            ok: false,
-            error: "Invalid gameId",
-        });
-        return;
-    }
-
-    const game = gameLookupResult.value;
-    const playerLookupResult = game.getPlayer(playerId);
-    if(!playerLookupResult.ok) {
-        callback?.({
-            ok: false,
-            error: playerLookupResult.error,
-        });
-        return;
-    }
-
-    await socket.join(gameId);
-    socket.to(gameId).emit('room:joined', { playerId });
-    callback?.({ 
-        ok: true,
-        message: "Joined game",
-    });
-  });
-
-  socket.on("disconnect", () => {
-    // Socket.IO automatically removes socket from all rooms, no manual cleanup needed
-  });
-});
+const io = new Server<
+  ClientToServerEvents,
+  ServerToClientEvents,
+  InterServerEvents,
+  SocketData
+>(httpServer);
+registerHandlers(io);
 
 httpServer.listen(PORT, (): void => {
     log(LogLevel.INFO, `Server started on port ${PORT}`);

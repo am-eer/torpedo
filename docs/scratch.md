@@ -7,8 +7,6 @@
         - player clicking on their own ship during their turn needs to see a 1 tile radius of green tiles the player can move to
         - player should only be able to move to water tiles
 - fullstack
-    - use ShipInstance shape for tracking placements throughout server & web
-    - add websockets
     - add DB & auth
 
 ### bugs

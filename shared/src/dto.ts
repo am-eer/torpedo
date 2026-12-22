@@ -6,7 +6,6 @@ export interface HostResDTO {
 }
 
 export interface JoinResDTO {
-    gameId: string,
     playerId: string,
 }
 

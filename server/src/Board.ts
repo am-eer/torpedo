@@ -63,7 +63,7 @@ export default class Board {
         }
     }
 
-    addShip(shipId: ShipId, shipInstance: ShipInstance): Result<void, Error> {
+    addShip(shipId: ShipId, shipInstance: ShipInstance): Result<void> {
         const startRow = shipInstance.boardPosition!.row;
         const endRow = startRow + shipInstance.dimensions[0]-1;
         const startCol = shipInstance.boardPosition!.col;

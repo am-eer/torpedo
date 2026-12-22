@@ -1,19 +1,21 @@
 import { useDroppable } from "@dnd-kit/react";
 import { COL_COUNT, ROW_COUNT } from "@torpedo/shared/globals.ts";
 import { BOARD_DROPPABLE_ID } from "../lib/globals";
-import { TileState } from "@torpedo/shared/types.ts";
+import { TileState, type GridTile } from "@torpedo/shared/types.ts";
 import { useBoardContext } from "../context/BoardContext";
 import { usePlacementContext } from "../context/PlacementContext";
 import { getInvalidShipIds } from "../lib/ship-placement";
 import { DraggableShip } from "./Ship";
 import Tile from "./Tile";
+import { socket } from "../lib/websocket";
+import { useEffect } from "react";
 
 interface BoardProps {
     isEnemy?: boolean;
 }
 
 export default function Board({ isEnemy = false }: BoardProps): React.JSX.Element {
-    const { boardState } = useBoardContext()!;
+    const { boardState, setBoardState } = useBoardContext()!;
     const placementContext = usePlacementContext();
 
     useDroppable({
@@ -21,6 +23,17 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
         disabled: isEnemy,
         element: !isEnemy ? placementContext?.boardRef : undefined,
     });
+
+    useEffect(() => {
+        socket.on("game:attacked", (board: GridTile[][]) => {
+            setBoardState(board);
+            console.log("WS updated player board state");
+        });
+
+        return () => {
+            socket.off("game:attacked");
+        }
+    }, [boardState, setBoardState]);
 
     const placedShips = isEnemy || !placementContext ? [] : placementContext.placedShips;
     const visiblePlacedShips = placedShips.filter(
