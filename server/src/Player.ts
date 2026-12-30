@@ -1,7 +1,22 @@
 import Board from "./Board.ts";
 
 export default class Player {
-    static #names: string[] = ["Mathew", "Mark", "Luke", "John", "Peter", "James", "Simon", "Richard", "Steve", "Jill", "Joana", "Casey", "Mary", "Martha"];
+    static #names: string[] = [
+        "Mathew",
+        "Mark",
+        "Luke",
+        "John",
+        "Peter",
+        "James",
+        "Simon",
+        "Richard",
+        "Steve",
+        "Jill",
+        "Joana",
+        "Casey",
+        "Mary",
+        "Martha",
+    ];
     static #namesIdx = 0;
 
     #id: string;
@@ -9,7 +24,7 @@ export default class Player {
     board: Board;
 
     constructor(playerId?: string) {
-        if(playerId !== undefined) {
+        if (playerId !== undefined) {
             this.#id = playerId;
         } else {
             this.#id = crypto.randomUUID();

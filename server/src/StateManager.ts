@@ -1,13 +1,17 @@
 import { shipSpecs, shipTypeFromId } from "@torpedo/shared/globals.ts";
 import { log } from "./lib/logging.ts";
 import type { ShipGroups } from "./lib/types.ts";
-import { LogLevel, type ShipId, type ShipInstance } from "@torpedo/shared/types.ts";
+import {
+    LogLevel,
+    type ShipId,
+    type ShipInstance,
+} from "@torpedo/shared/types.ts";
 
 export default class StateManager {
     #isGameLost: boolean;
     #shipsAlive: number;
     #shipsAliveInGroup: ShipGroups;
-    #tilesAliveOfShip: Record<ShipId,number>;
+    #tilesAliveOfShip: Record<ShipId, number>;
     #shipIdToInstanceMap: Record<ShipId, ShipInstance | undefined>;
 
     constructor() {
@@ -20,15 +24,20 @@ export default class StateManager {
 
         this.#shipsAliveInGroup = {
             "patrol-boat": patrolBoatSpecs.shipCount,
-            "submarine": submarineSpecs.shipCount,
-            "warship": warshipSpecs.shipCount,
+            submarine: submarineSpecs.shipCount,
+            warship: warshipSpecs.shipCount,
             "aircraft-carrier": aircraftCarrierSpecs.shipCount,
         };
 
-        const patrolBoatTileCount = patrolBoatSpecs.dimensions[0] * patrolBoatSpecs.dimensions[1];
-        const submarineTileCount = submarineSpecs.dimensions[0] * submarineSpecs.dimensions[1];
-        const warshipTileCount = warshipSpecs.dimensions[0] * warshipSpecs.dimensions[1];
-        const aircraftCarrierTileCount = aircraftCarrierSpecs.dimensions[0] * aircraftCarrierSpecs.dimensions[1];
+        const patrolBoatTileCount =
+            patrolBoatSpecs.dimensions[0] * patrolBoatSpecs.dimensions[1];
+        const submarineTileCount =
+            submarineSpecs.dimensions[0] * submarineSpecs.dimensions[1];
+        const warshipTileCount =
+            warshipSpecs.dimensions[0] * warshipSpecs.dimensions[1];
+        const aircraftCarrierTileCount =
+            aircraftCarrierSpecs.dimensions[0] *
+            aircraftCarrierSpecs.dimensions[1];
 
         this.#shipIdToInstanceMap = {
             "patrol-boat-0": undefined,

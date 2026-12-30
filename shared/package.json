@@ -1,28 +1,28 @@
 {
-  "name": "@torpedo/shared",
-  "version": "1.0.0",
-  "private": true,
-  "type": "module",
-  "exports": {
-    "./globals.ts": {
-      "types": "./dist/globals.d.ts",
-      "import": "./dist/globals.js"
+    "name": "@torpedo/shared",
+    "version": "1.0.0",
+    "private": true,
+    "type": "module",
+    "exports": {
+        "./globals.ts": {
+            "types": "./dist/globals.d.ts",
+            "import": "./dist/globals.js"
+        },
+        "./schemas.ts": {
+            "types": "./dist/schemas.d.ts",
+            "import": "./dist/schemas.js"
+        },
+        "./types.ts": {
+            "types": "./dist/types.d.ts",
+            "import": "./dist/types.js"
+        },
+        "./dto.ts": {
+            "types": "./dist/dto.d.ts",
+            "import": "./dist/dto.js"
+        }
     },
-    "./schemas.ts": {
-      "types": "./dist/schemas.d.ts",
-      "import": "./dist/schemas.js"
-    },
-    "./types.ts": {
-      "types": "./dist/types.d.ts",
-      "import": "./dist/types.js"
-    },
-    "./dto.ts": {
-      "types": "./dist/dto.d.ts",
-      "import": "./dist/dto.js"
+    "scripts": {
+        "build": "tsc -p tsconfig.json",
+        "build:w": "tsc -p tsconfig.json --watch"
     }
-  },
-  "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "build:watch": "tsc -p tsconfig.json --watch"
-  }
 }

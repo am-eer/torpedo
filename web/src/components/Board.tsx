@@ -9,13 +9,33 @@ import { DraggableShip } from "./Ship";
 import Tile from "./Tile";
 import { socket } from "../lib/websocket";
 import { useEffect } from "react";
+import { showToast } from "../lib/toast";
+import { attack } from "../lib/network";
 
 interface BoardProps {
     isEnemy?: boolean;
 }
 
-export default function Board({ isEnemy = false }: BoardProps): React.JSX.Element {
-    const { boardState, setBoardState } = useBoardContext()!;
+export default function Board({
+    isEnemy = false,
+}: BoardProps): React.JSX.Element {
+    const {
+        playerBoardState,
+        setPlayerBoardState,
+        enemyBoardState,
+        setEnemyBoardState,
+        gameId,
+        playerId,
+    } = useBoardContext()!;
+    let boardState;
+    let setBoardState: (next: GridTile[][]) => void;
+    if (!isEnemy) {
+        boardState = playerBoardState;
+        setBoardState = setPlayerBoardState;
+    } else {
+        boardState = enemyBoardState;
+        setBoardState = setEnemyBoardState;
+    }
     const placementContext = usePlacementContext();
 
     useDroppable({
@@ -25,27 +45,34 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
     });
 
     useEffect(() => {
-        socket.on("game:attacked", (board: GridTile[][]) => {
-            setBoardState(board);
-            console.log("WS updated player board state");
-        });
+        socket.on(
+            "game:attacked",
+            (board: GridTile[][], isGameOver: boolean) => {
+                setBoardState(board);
+                console.log("WS updated player board state");
+                if (isGameOver) handleClientLoss();
+            },
+        );
 
         return () => {
             socket.off("game:attacked");
-        }
+        };
     }, [boardState, setBoardState]);
 
-    const placedShips = isEnemy || !placementContext ? [] : placementContext.placedShips;
+    const placedShips =
+        isEnemy || !placementContext ? [] : placementContext.placedShips;
     const visiblePlacedShips = placedShips.filter(
         (ship) => ship.id !== placementContext?.activeDragShipId,
     );
 
     const invalidShipIds = getInvalidShipIds(visiblePlacedShips);
 
-    const displayBoardState = function() {
+    const displayBoardState = (function () {
         if (isEnemy || visiblePlacedShips.length === 0) return boardState;
 
-        const nextGrid = boardState.map((row) => row.map((tile) => ({ ...tile })));
+        const nextGrid = boardState.map((row) =>
+            row.map((tile) => ({ ...tile })),
+        );
         for (const ship of visiblePlacedShips) {
             if (!ship.boardPosition || invalidShipIds.has(ship.id)) continue;
 
@@ -53,7 +80,9 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
             const [rows, cols] = ship.dimensions;
             for (let r = 0; r < rows; r++) {
                 for (let c = 0; c < cols; c++) {
-                    const isFuel = ship.fuelTiles.some((ft) => ft.row === r && ft.col === c);
+                    const isFuel = ship.fuelTiles.some(
+                        (ft) => ft.row === r && ft.col === c,
+                    );
                     nextGrid[startRow + r][startCol + c] = {
                         state: isFuel ? TileState.FUEL : TileState.SHIP,
                         shipId: ship.id,
@@ -62,28 +91,70 @@ export default function Board({ isEnemy = false }: BoardProps): React.JSX.Elemen
             }
         }
         return nextGrid;
-    }();
+    })();
+
+    function handleClientVictory(): void {
+        // todo: implement
+    }
+
+    function handleClientLoss(): void {
+        // todo: implement
+    }
+
+    async function handleAttack(e: React.PointerEvent) {
+        const $tile = e.currentTarget;
+        const [i, j] = $tile.id.split("-");
+        const attackResult = await attack(gameId!, playerId!, {
+            row: Number(i),
+            col: Number(j),
+        });
+        if (!attackResult.ok) {
+            showToast(attackResult.error!.message);
+            return;
+        }
+        const { enemyMaskedBoard: returnedBoard, hasEnemyLost: hasBoardLost } =
+            attackResult.value!;
+        setBoardState(returnedBoard);
+        if (hasBoardLost) {
+            handleClientVictory();
+        }
+    }
+
+    function handleMove(e: React.PointerEvent) {
+        const $tile = e.currentTarget;
+        const [i, j] = $tile.id.split("-");
+        // todo: code for moving ship
+    }
 
     return (
         <div
             ref={!isEnemy ? placementContext?.boardRef : undefined}
-            className="relative grid grid-cols-12 w-fit"
+            className={`${isEnemy ? "hidden" : ""} relative grid grid-rows-12 grid-cols-12 w-fit h-fit`}
         >
             {displayBoardState.map((row, i) =>
-                row.map((tile, j) => <Tile key={`${i}-${j}`} state={tile.state} />),
+                row.map((tile, j) => (
+                    <Tile
+                        key={`${i}-${j}`}
+                        state={tile.state}
+                        onClick={isEnemy ? handleAttack : handleMove}
+                    />
+                )),
             )}
 
             {!isEnemy &&
                 placedShips.map((ship) => {
                     if (!ship.boardPosition) return null;
                     const { row, col } = ship.boardPosition;
-                    const isBeingDragged = ship.id === placementContext?.activeDragShipId;
+                    const isBeingDragged =
+                        ship.id === placementContext?.activeDragShipId;
                     return (
                         <DraggableShip
                             key={ship.id}
                             ship={ship}
                             isHidden={isBeingDragged}
-                            isInvalid={!isBeingDragged && invalidShipIds.has(ship.id)}
+                            isInvalid={
+                                !isBeingDragged && invalidShipIds.has(ship.id)
+                            }
                             onTileClick={(e, localRow, localCol) =>
                                 placementContext?.onShipTileClick?.(
                                     ship.id,

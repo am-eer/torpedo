@@ -1,20 +1,19 @@
 import type { GridTile } from "./types.ts";
 
 export interface HostResDTO {
-    gameId: string,
-    playerId: string,
+    gameId: string;
+    playerId: string;
 }
 
 export interface JoinResDTO {
-    playerId: string,
+    playerId: string;
 }
 
 export interface PlaceResDTO {
-    board: GridTile[][],
+    board: GridTile[][];
 }
 
 export interface AttackResDTO {
-    enemyMaskedBoard: GridTile[][],
-    hasEnemyLost: boolean,
-    board: GridTile[][],
+    enemyMaskedBoard: GridTile[][];
+    hasEnemyLost: boolean;
 }

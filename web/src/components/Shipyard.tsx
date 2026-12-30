@@ -1,7 +1,13 @@
 import { DragOverlay, useDragDropMonitor } from "@dnd-kit/react";
 import type { PlaceResDTO } from "@torpedo/shared/dto.ts";
 import { PlaceReqBodySchema } from "@torpedo/shared/schemas.ts";
-import type { APIResponse, Result, ShipId, ShipInstance, TileCoordinate } from "@torpedo/shared/types.ts";
+import type {
+    APIResponse,
+    Result,
+    ShipId,
+    ShipInstance,
+    TileCoordinate,
+} from "@torpedo/shared/types.ts";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useBoardContext } from "../context/BoardContext";
 import { usePlacementContext } from "../context/PlacementContext";
@@ -19,6 +25,7 @@ import { showToast } from "../lib/toast";
 import Button from "../ui/Button";
 import Ship, { DraggableShip } from "./Ship";
 import { pickRandomLayout } from "../lib/board-layouts";
+import { ArrowRight, Shuffle, Undo2 } from "lucide-react";
 
 function isShipSnapInvalid(
     ship: ShipInstance,
@@ -36,30 +43,29 @@ function isShipSnapInvalid(
     return getInvalidShipIds([...otherPlaced, candidate]).has(ship.id);
 }
 
-interface ShipyardProps {
-    gameId: string;
-    playerId: string;
-}
-
-export default function Shipyard({
-    gameId,
-    playerId,
-}: ShipyardProps): React.JSX.Element {
-    const [shipIdToInstanceMap, setShipIdToInstanceMap] = useState<Record<ShipId, ShipInstance>>(createShipIdToInstanceMap);
-    const [activeDragShipId, setActiveDragShipId] = useState<ShipId | null>(null);
+export default function Shipyard(): React.JSX.Element {
+    const [activeDragShipId, setActiveDragShipId] = useState<ShipId | null>(
+        null,
+    );
     const [isDragInvalid, setIsDragInvalid] = useState(false);
 
-    const { boardRef, setBridgeState } = usePlacementContext()!;
-    const { setBoardState } = useBoardContext()!;
+    const {
+        boardRef,
+        setBridgeState,
+        shipIdToInstanceMap,
+        setShipIdToInstanceMap,
+    } = usePlacementContext()!;
+    const { gameId, playerId, setPlayerBoardState } = useBoardContext()!;
 
-    const shipyardShipIds: ShipId[] = function(): ShipId[] {
+    const shipyardShipIds: ShipId[] = (function (): ShipId[] {
         const shipyardShipIds: ShipId[] = [];
-        for(const shipId of Object.keys(shipIdToInstanceMap) as ShipId[]) {
+        for (const shipId of Object.keys(shipIdToInstanceMap) as ShipId[]) {
             const shipInstance = shipIdToInstanceMap[shipId];
-            if(shipInstance.boardPosition === null) shipyardShipIds.push(shipId);
+            if (shipInstance.boardPosition === null)
+                shipyardShipIds.push(shipId);
         }
         return shipyardShipIds;
-    }();
+    })();
     const isDragging = activeDragShipId !== null;
     const isStartBtnEnabled = !isDragging && validatePlacements();
 
@@ -80,7 +86,7 @@ export default function Shipyard({
                 ships: shipIdToInstanceMap,
             });
             return true;
-        } catch(err) {
+        } catch (err) {
             // console.log(err);
             return false;
         }
@@ -96,30 +102,32 @@ export default function Shipyard({
             gameId,
             playerId,
             ships: shipIdToInstanceMap,
-        }
+        };
 
-        if(gameId.length < 36 || playerId.length < 36) {
+        if (gameId!.length < 36 || playerId!.length < 36) {
             showToast("Invalid gameId or playerId, please join a new room");
             return;
         }
 
-        apiRequest<PlaceResDTO>("place", "POST", placements!).then((result: Result<APIResponse<PlaceResDTO>>) => {
-            if (!result.ok) {
-                console.error(result.error);
-                showToast("Network error, please try later");
-                return;
-            }
+        apiRequest<PlaceResDTO>("place", "POST", placements!).then(
+            (result: Result<APIResponse<PlaceResDTO>>) => {
+                if (!result.ok) {
+                    console.error(result.error);
+                    showToast("Network error, please try later");
+                    return;
+                }
 
-            const apiResBody = result.value;
-            if (!apiResBody.ok) {
-                showToast(apiResBody.error);
-                return;
-            }
+                const apiResBody = result.value;
+                if (!apiResBody.ok) {
+                    showToast(apiResBody.error);
+                    return;
+                }
 
-            const { board } = apiResBody.data!;
-            setBoardState(board);
-            // todo: remove Shipyard at this point and start showing enemy board
-        });
+                const { board } = apiResBody.data!;
+                setPlayerBoardState(board);
+                // todo: remove Shipyard at this point and start showing enemy board
+            },
+        );
     }
 
     function placeRandomly(): void {
@@ -130,30 +138,36 @@ export default function Shipyard({
         setShipIdToInstanceMap(createShipIdToInstanceMap());
     }
 
-    const handleRotateShip = useCallback((shipId: ShipId): void => {
-        const target = shipIdToInstanceMap[shipId];
-        if (!target) return;
+    const handleRotateShip = useCallback(
+        (shipId: ShipId): void => {
+            const target = shipIdToInstanceMap[shipId];
+            if (!target) return;
 
-        const rotated = rotateShipInstance(target);
-        const next = { ...shipIdToInstanceMap, [shipId]: rotated };
-        setShipIdToInstanceMap(next);
-    }, [shipIdToInstanceMap]);
+            const rotated = rotateShipInstance(target);
+            const next = { ...shipIdToInstanceMap, [shipId]: rotated };
+            setShipIdToInstanceMap(next);
+        },
+        [shipIdToInstanceMap],
+    );
 
-    const handlePlaceFuelTile = useCallback((shipId: ShipId, localRow: number, localCol: number): void => {
-        const target = shipIdToInstanceMap[shipId];
-        if (!target) return;
+    const handlePlaceFuelTile = useCallback(
+        (shipId: ShipId, localRow: number, localCol: number): void => {
+            const target = shipIdToInstanceMap[shipId];
+            if (!target) return;
 
-        const updated = addFuelTileToShip(target, localRow, localCol);
-        if (updated === target) return;
+            const updated = addFuelTileToShip(target, localRow, localCol);
+            if (updated === target) return;
 
-        const next = { ...shipIdToInstanceMap, [shipId]: updated };
-        setShipIdToInstanceMap(next);
-    }, [shipIdToInstanceMap]);
+            const next = { ...shipIdToInstanceMap, [shipId]: updated };
+            setShipIdToInstanceMap(next);
+        },
+        [shipIdToInstanceMap],
+    );
 
     const handleShipTileClick = useCallback(
         (
             shipId: ShipId,
-            e: React.MouseEvent<HTMLDivElement>,
+            e: React.PointerEvent<HTMLDivElement>,
             localRow: number,
             localCol: number,
         ) => {
@@ -180,7 +194,12 @@ export default function Shipyard({
                     pendingClickRef.current = null;
                     handleRotateShip(shipId);
                 }, DOUBLE_CLICK_DELAY_MS);
-                pendingClickRef.current = { shipId, localRow, localCol, timerId };
+                pendingClickRef.current = {
+                    shipId,
+                    localRow,
+                    localCol,
+                    timerId,
+                };
             }
         },
         [handlePlaceFuelTile, handleRotateShip],
@@ -190,8 +209,20 @@ export default function Shipyard({
         function getSnapForOperation(
             operation: {
                 source: { id: string | number } | null;
-                shape: { initial: { boundingRectangle: { left: number; top: number; width: number; height: number } } } | null;
-                position: { initial: { x: number; y: number }; current: { x: number; y: number } };
+                shape: {
+                    initial: {
+                        boundingRectangle: {
+                            left: number;
+                            top: number;
+                            width: number;
+                            height: number;
+                        };
+                    };
+                } | null;
+                position: {
+                    initial: { x: number; y: number };
+                    current: { x: number; y: number };
+                };
             },
             pointerOverride?: { x: number; y: number },
         ): { ship: ShipInstance; snap: BoardSnapResult } | null {
@@ -219,7 +250,9 @@ export default function Shipyard({
         }
 
         return {
-            onDragStart(event: { operation: { source: { id: string | number } | null } }) {
+            onDragStart(event: {
+                operation: { source: { id: string | number } | null };
+            }) {
                 if (pendingClickRef.current) {
                     clearTimeout(pendingClickRef.current.timerId);
                     pendingClickRef.current = null;
@@ -231,7 +264,11 @@ export default function Shipyard({
                 setActiveDragShipId(shipId);
                 const ship = shipIdToInstanceMap[shipId];
                 const initialInvalid = ship
-                    ? isShipSnapInvalid(ship, ship.boardPosition, shipIdToInstanceMap)
+                    ? isShipSnapInvalid(
+                          ship,
+                          ship.boardPosition,
+                          shipIdToInstanceMap,
+                      )
                     : false;
                 dragInvalidRef.current = initialInvalid;
                 setIsDragInvalid(initialInvalid);
@@ -241,14 +278,18 @@ export default function Shipyard({
                 by?: { x: number; y: number };
                 operation: Parameters<typeof getSnapForOperation>[0];
             }) {
-                const pointer = event.to ?? (
-                    event.by
+                const pointer =
+                    event.to ??
+                    (event.by
                         ? {
-                            x: event.operation.position.current.x + event.by.x,
-                            y: event.operation.position.current.y + event.by.y,
-                        }
-                        : event.operation.position.current
-                );
+                              x:
+                                  event.operation.position.current.x +
+                                  event.by.x,
+                              y:
+                                  event.operation.position.current.y +
+                                  event.by.y,
+                          }
+                        : event.operation.position.current);
                 const result = getSnapForOperation(event.operation, pointer);
                 if (!result) return;
 
@@ -283,14 +324,20 @@ export default function Shipyard({
                         ...ship,
                         boardPosition: snap.snappedPosition,
                     };
-                    const next = { ...shipIdToInstanceMap, [ship.id]: nextShip };
+                    const next = {
+                        ...shipIdToInstanceMap,
+                        [ship.id]: nextShip,
+                    };
                     setShipIdToInstanceMap(next);
                 } else if (ship.boardPosition !== null) {
                     const nextShip: ShipInstance = {
                         ...ship,
                         boardPosition: null,
                     };
-                    const next = { ...shipIdToInstanceMap, [ship.id]: nextShip };
+                    const next = {
+                        ...shipIdToInstanceMap,
+                        [ship.id]: nextShip,
+                    };
                     setShipIdToInstanceMap(next);
                 }
             },
@@ -301,13 +348,20 @@ export default function Shipyard({
 
     useEffect(() => {
         if (!setBridgeState) return;
-        const placedShips = Object.values(shipIdToInstanceMap).filter((s) => s.boardPosition !== null);
+        const placedShips = Object.values(shipIdToInstanceMap).filter(
+            (s) => s.boardPosition !== null,
+        );
         setBridgeState({
             placedShips,
             activeDragShipId,
             onShipTileClick: handleShipTileClick,
         });
-    }, [setBridgeState, shipIdToInstanceMap, activeDragShipId, handleShipTileClick]);
+    }, [
+        setBridgeState,
+        shipIdToInstanceMap,
+        activeDragShipId,
+        handleShipTileClick,
+    ]);
 
     useEffect(() => {
         return () => {
@@ -318,9 +372,11 @@ export default function Shipyard({
     }, []);
 
     return (
-        <div className="grid grid-rows-[9fr_1fr] gap-y-3 size-168">
+        <div className="grid grid-rows-[9fr_1fr] gap-y-3 size-156">
             <div className="flex flex-wrap gap-3 items-start p-3 border border-gray-300 relative">
-                <div className="absolute inset-0 m-auto opacity-15 text-6xl size-fit select-none">Shipyard</div>
+                <div className="absolute inset-0 m-auto opacity-15 text-6xl size-fit select-none">
+                    Shipyard
+                </div>
                 {shipyardShipIds.map((shipId) => {
                     const ship = shipIdToInstanceMap[shipId];
                     return (
@@ -328,7 +384,12 @@ export default function Shipyard({
                             key={shipId}
                             ship={ship}
                             onTileClick={(e, localRow, localCol) =>
-                                handleShipTileClick(shipId, e, localRow, localCol)
+                                handleShipTileClick(
+                                    shipId,
+                                    e,
+                                    localRow,
+                                    localCol,
+                                )
                             }
                         />
                     );
@@ -336,7 +397,8 @@ export default function Shipyard({
 
                 <DragOverlay dropAnimation={null}>
                     {(source) => {
-                        const overlayShip = shipIdToInstanceMap[source.id as ShipId];
+                        const overlayShip =
+                            shipIdToInstanceMap[source.id as ShipId];
                         if (!overlayShip) return null;
                         return (
                             <Ship
@@ -351,9 +413,28 @@ export default function Shipyard({
                 </DragOverlay>
             </div>
             <div className="flex gap-4 justify-center">
-                <Button className="w-1/4" variant="normal" onClick={placeRandomly}>Random</Button>
-                <Button className="w-1/4" variant="arrow" disabled={!isStartBtnEnabled} onClick={handleStartBtnClick}>Start</Button>
-                <Button className="w-1/4" variant="normal" onClick={resetPlacements}>Reset</Button>
+                <Button
+                    className="w-1/4"
+                    onClick={placeRandomly}
+                    Icon={Shuffle}
+                >
+                    Random
+                </Button>
+                <Button
+                    className="w-1/4"
+                    disabled={!isStartBtnEnabled}
+                    onClick={handleStartBtnClick}
+                    Icon={ArrowRight}
+                >
+                    Start
+                </Button>
+                <Button
+                    className="w-1/4"
+                    onClick={resetPlacements}
+                    Icon={Undo2}
+                >
+                    Reset
+                </Button>
             </div>
         </div>
     );

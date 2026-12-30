@@ -1,11 +1,10 @@
 import type { GridTile, ShipId, ShipInstance } from "@torpedo/shared/types.ts";
 import type { ShipsSchema } from "@torpedo/shared/schemas.ts";
 import z from "zod";
-import type { Dispatch, SetStateAction } from "react";
 
 export type ShipTileClickHandler = (
     shipId: ShipId,
-    e: React.MouseEvent<HTMLDivElement>,
+    e: React.PointerEvent<HTMLDivElement>,
     localRow: number,
     localCol: number,
 ) => void;
@@ -18,21 +17,33 @@ export interface PlacementBridgeState {
 
 export interface PlacementContextValue extends PlacementBridgeState {
     boardRef: React.RefObject<HTMLDivElement | null>;
-    setBridgeState: Dispatch<SetStateAction<PlacementBridgeState>>;
+    setBridgeState: React.Dispatch<React.SetStateAction<PlacementBridgeState>>;
+    shipIdToInstanceMap: Record<ShipId, ShipInstance>;
+    setShipIdToInstanceMap: (next: Record<ShipId, ShipInstance>) => void;
 }
 
 export interface BoardContextValue {
-    boardState: GridTile[][];
-    setBoardState: (next: GridTile[][]) => void;
+    gameStatus: GameStatus;
+    setGameStatus: React.Dispatch<React.SetStateAction<GameStatus>>;
+    playerBoardState: GridTile[][];
+    setPlayerBoardState: (next: GridTile[][]) => void;
+    enemyBoardState: GridTile[][];
+    setEnemyBoardState: (next: GridTile[][]) => void;
+    gameId: string | null;
+    setGameId: React.Dispatch<React.SetStateAction<string | null>>;
+    playerId: string | null;
+    setPlayerId: React.Dispatch<React.SetStateAction<string | null>>;
 }
 
 export interface PlaceReqBodyBuilder {
-    gameId: string,
-    playerId: string,
-    ships: Partial<z.infer<typeof ShipsSchema>>,
+    gameId: string;
+    playerId: string;
+    ships: Partial<z.infer<typeof ShipsSchema>>;
 }
 
 export interface Ids {
-    gameId: string,
-    playerId: string,
+    gameId: string;
+    playerId: string;
 }
+
+export type GameStatus = "start" | "placing" | "playing" | "options" | "end";

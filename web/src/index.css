@@ -3,15 +3,17 @@
 @source inline("grid-cols-{1..12}");
 
 @layer base {
-  html, body, #root {
-    @apply min-h-screen w-full;
-  }
+    html,
+    body,
+    #root {
+        @apply min-h-screen w-full;
+    }
 
-  #root {
-    @apply grid place-items-center;
-  }
+    #root {
+        @apply flex flex-col items-center;
+    }
 }
 
 @utility tile {
-    @apply size-14 border-1 border-gray-100 grid place-items-center;
+    @apply size-13 border border-gray-100 grid place-items-center;
 }

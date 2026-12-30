@@ -1,6 +1,15 @@
-import { LogLevel, TileState, type ShipInstance } from "@torpedo/shared/types.ts";
+import {
+    LogLevel,
+    TileState,
+    type ShipInstance,
+} from "@torpedo/shared/types.ts";
 import type { AttackResult } from "./lib/types.ts";
-import type { GridTile, Result, ShipId, TileCoordinate } from "@torpedo/shared/types.ts";
+import type {
+    GridTile,
+    Result,
+    ShipId,
+    TileCoordinate,
+} from "@torpedo/shared/types.ts";
 import StateManager from "./StateManager.ts";
 import { ROW_COUNT, COL_COUNT } from "@torpedo/shared/globals.ts";
 import { log } from "./lib/logging.ts";
@@ -65,9 +74,9 @@ export default class Board {
 
     addShip(shipId: ShipId, shipInstance: ShipInstance): Result<void> {
         const startRow = shipInstance.boardPosition!.row;
-        const endRow = startRow + shipInstance.dimensions[0]-1;
+        const endRow = startRow + shipInstance.dimensions[0] - 1;
         const startCol = shipInstance.boardPosition!.col;
-        const endCol = startCol + shipInstance.dimensions[1]-1;
+        const endCol = startCol + shipInstance.dimensions[1] - 1;
 
         for (let i = startRow; i <= endRow; i++) {
             for (let j = startCol; j <= endCol; j++) {
@@ -76,7 +85,9 @@ export default class Board {
 
                     return {
                         ok: false,
-                        error: new Error(`Invalid placement, ship with id ${shipId} causes collision at tile {row: ${i}, col: ${j}}`),
+                        error: new Error(
+                            `Invalid placement, ship with id ${shipId} causes collision at tile {row: ${i}, col: ${j}}`,
+                        ),
                     };
                 }
 
@@ -120,18 +131,18 @@ export default class Board {
         const shipInstance = this.#state.getShipInstance(shipId);
 
         const shipStartRow = shipInstance.boardPosition!.row;
-        const shipEndRow = shipStartRow + shipInstance.dimensions[0]-1;
+        const shipEndRow = shipStartRow + shipInstance.dimensions[0] - 1;
         const shipStartCol = shipInstance.boardPosition!.col;
-        const shipEndCol = shipStartCol + shipInstance.dimensions[1]-1;
+        const shipEndCol = shipStartCol + shipInstance.dimensions[1] - 1;
 
         const explosionStart = {
             row: Math.min(shipStartRow, shipEndRow) - 1,
             col: Math.min(shipStartCol, shipEndCol) - 1,
-        }
+        };
         const explosionEnd = {
             row: Math.max(shipStartRow, shipEndRow) + 1,
             col: Math.max(shipStartCol, shipEndCol) + 1,
-        }
+        };
 
         for (let i = explosionStart.row; i <= explosionEnd.row; i++) {
             this.attack({ row: i, col: explosionStart.col });
@@ -146,8 +157,18 @@ export default class Board {
 
     attack(tile: TileCoordinate): AttackResult {
         // base cases
-        if (tile.row < 0 || ROW_COUNT <= tile.row || tile.col < 0 || COL_COUNT <= tile.col) return { isLegitAttack: false, isGameOver: false };
-        if (this.#grid[tile.row]![tile.col]!.state === TileState.MISS || this.#grid[tile.row]![tile.col]!.state === TileState.HIT) return { isLegitAttack: false, isGameOver: false };
+        if (
+            tile.row < 0 ||
+            ROW_COUNT <= tile.row ||
+            tile.col < 0 ||
+            COL_COUNT <= tile.col
+        )
+            return { isLegitAttack: false, isGameOver: false };
+        if (
+            this.#grid[tile.row]![tile.col]!.state === TileState.MISS ||
+            this.#grid[tile.row]![tile.col]!.state === TileState.HIT
+        )
+            return { isLegitAttack: false, isGameOver: false };
 
         switch (this.#grid[tile.row]![tile.col]!.state) {
             case TileState.WATER: {
@@ -157,11 +178,16 @@ export default class Board {
 
             case TileState.SHIP: {
                 if (this.#grid[tile.row]![tile.col]!.shipId === undefined) {
-                    log(LogLevel.ERROR, `Ship tile ${JSON.stringify(tile)} is missing shipId`);
+                    log(
+                        LogLevel.ERROR,
+                        `Ship tile ${JSON.stringify(tile)} is missing shipId`,
+                    );
                     return { isLegitAttack: true, isGameOver: false };
                 } else {
                     this.#grid[tile.row]![tile.col]!.state = TileState.HIT;
-                    this.#state.update(this.#grid[tile.row]![tile.col]!.shipId!);
+                    this.#state.update(
+                        this.#grid[tile.row]![tile.col]!.shipId!,
+                    );
                     if (this.#state.isGameLost()) {
                         return { isLegitAttack: true, isGameOver: true };
                     } else {
@@ -172,23 +198,44 @@ export default class Board {
 
             case TileState.FUEL: {
                 if (this.#grid[tile.row]![tile.col]!.shipId === undefined) {
-                    log(LogLevel.ERROR, `Fuel tile ${JSON.stringify(tile)} is missing shipId`);
+                    log(
+                        LogLevel.ERROR,
+                        `Fuel tile ${JSON.stringify(tile)} is missing shipId`,
+                    );
                     return { isLegitAttack: true, isGameOver: false };
                 } else {
                     this.#grid[tile.row]![tile.col]!.state = TileState.HIT;
-                    this.#state.update(this.#grid[tile.row]![tile.col]!.shipId!);
+                    this.#state.update(
+                        this.#grid[tile.row]![tile.col]!.shipId!,
+                    );
                     if (this.#state.isGameLost()) {
                         return { isLegitAttack: true, isGameOver: true };
                     } else {
                         if (
-                            this.attack({ row: tile.row - 1, col: tile.col - 1 }).isGameOver ||
-                            this.attack({ row: tile.row - 1, col: tile.col }).isGameOver ||
-                            this.attack({ row: tile.row - 1, col: tile.col + 1 }).isGameOver ||
-                            this.attack({ row: tile.row, col: tile.col + 1 }).isGameOver ||
-                            this.attack({ row: tile.row + 1, col: tile.col + 1 }).isGameOver ||
-                            this.attack({ row: tile.row + 1, col: tile.col }).isGameOver ||
-                            this.attack({ row: tile.row + 1, col: tile.col - 1 }).isGameOver ||
-                            this.attack({ row: tile.row, col: tile.col - 1 }).isGameOver
+                            this.attack({
+                                row: tile.row - 1,
+                                col: tile.col - 1,
+                            }).isGameOver ||
+                            this.attack({ row: tile.row - 1, col: tile.col })
+                                .isGameOver ||
+                            this.attack({
+                                row: tile.row - 1,
+                                col: tile.col + 1,
+                            }).isGameOver ||
+                            this.attack({ row: tile.row, col: tile.col + 1 })
+                                .isGameOver ||
+                            this.attack({
+                                row: tile.row + 1,
+                                col: tile.col + 1,
+                            }).isGameOver ||
+                            this.attack({ row: tile.row + 1, col: tile.col })
+                                .isGameOver ||
+                            this.attack({
+                                row: tile.row + 1,
+                                col: tile.col - 1,
+                            }).isGameOver ||
+                            this.attack({ row: tile.row, col: tile.col - 1 })
+                                .isGameOver
                         ) {
                             return { isLegitAttack: true, isGameOver: true };
                         } else {
@@ -199,7 +246,10 @@ export default class Board {
             }
 
             default: {
-                log(LogLevel.FINE, "Default case entered unexpectedly in attack switch statement");
+                log(
+                    LogLevel.FINE,
+                    "Default case entered unexpectedly in attack switch statement",
+                );
                 return { isLegitAttack: false, isGameOver: false };
             }
         }

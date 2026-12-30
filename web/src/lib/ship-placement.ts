@@ -1,5 +1,14 @@
-import { COL_COUNT, ROW_COUNT, shipSpecs, shipTypeFromId } from "@torpedo/shared/globals.ts";
-import type { ShipId, ShipInstance, TileCoordinate } from "@torpedo/shared/types.ts";
+import {
+    COL_COUNT,
+    ROW_COUNT,
+    shipSpecs,
+    shipTypeFromId,
+} from "@torpedo/shared/globals.ts";
+import type {
+    ShipId,
+    ShipInstance,
+    TileCoordinate,
+} from "@torpedo/shared/types.ts";
 
 export interface BoardSnapResult {
     snappedPosition: TileCoordinate | null;
@@ -21,10 +30,15 @@ export function computeBoardSnap(
     const tileWidth = boardRect.width / COL_COUNT;
     const tileHeight = boardRect.height / ROW_COUNT;
 
-    const overlapX = Math.min(rawLeft + shipWidth, boardRect.right) - Math.max(rawLeft, boardRect.left);
-    const overlapY = Math.min(rawTop + shipHeight, boardRect.bottom) - Math.max(rawTop, boardRect.top);
+    const overlapX =
+        Math.min(rawLeft + shipWidth, boardRect.right) -
+        Math.max(rawLeft, boardRect.left);
+    const overlapY =
+        Math.min(rawTop + shipHeight, boardRect.bottom) -
+        Math.max(rawTop, boardRect.top);
 
-    const hasBoardOverlap = overlapX > tileWidth * 0.5 && overlapY > tileHeight * 0.5;
+    const hasBoardOverlap =
+        overlapX > tileWidth * 0.5 && overlapY > tileHeight * 0.5;
 
     let snappedRow: number;
     let snappedCol: number;
@@ -71,11 +85,17 @@ export function rotateShipInstance(ship: ShipInstance): ShipInstance {
     };
 }
 
-export function addFuelTileToShip(ship: ShipInstance, localRow: number, localCol: number): ShipInstance {
+export function addFuelTileToShip(
+    ship: ShipInstance,
+    localRow: number,
+    localCol: number,
+): ShipInstance {
     const maxFuel = shipSpecs[shipTypeFromId[ship.id]].fuelCount;
     if (maxFuel <= 0) return ship;
 
-    const alreadyFuel = ship.fuelTiles.some((ft) => ft.row === localRow && ft.col === localCol);
+    const alreadyFuel = ship.fuelTiles.some(
+        (ft) => ft.row === localRow && ft.col === localCol,
+    );
     if (alreadyFuel) return ship;
 
     const nextFuelTiles = [...ship.fuelTiles, { row: localRow, col: localCol }];
@@ -89,7 +109,10 @@ export function addFuelTileToShip(ship: ShipInstance, localRow: number, localCol
     };
 }
 
-export function isWithinBoardBounds(position: TileCoordinate, dimensions: [number, number]): boolean {
+export function isWithinBoardBounds(
+    position: TileCoordinate,
+    dimensions: [number, number],
+): boolean {
     const [rows, cols] = dimensions;
     return (
         position.row >= 0 &&
@@ -136,7 +159,14 @@ export function getInvalidShipIds(placedShips: ShipInstance[]): Set<ShipId> {
             const other = placedShips[j];
             if (!other.boardPosition) continue;
 
-            if (shipsOverlap(ship.boardPosition, ship.dimensions, other.boardPosition, other.dimensions)) {
+            if (
+                shipsOverlap(
+                    ship.boardPosition,
+                    ship.dimensions,
+                    other.boardPosition,
+                    other.dimensions,
+                )
+            ) {
                 invalid.add(ship.id);
                 invalid.add(other.id);
             }

@@ -1,7 +1,7 @@
 interface Toast {
-  id: number;
-  message: string;
-  exiting: boolean;
+    id: number;
+    message: string;
+    exiting: boolean;
 }
 
 type Listener = () => void;
@@ -17,54 +17,52 @@ const exitTimers = new Map<number, ReturnType<typeof setTimeout>>();
 const EXIT_DURATION = 200;
 
 function emitChange() {
-  listeners.forEach((listener) => listener());
+    listeners.forEach((listener) => listener());
 }
 
 export function subscribe(listener: Listener) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+    listeners.add(listener);
+    return () => listeners.delete(listener);
 }
 
 export function getSnapshot() {
-  return toasts;
+    return toasts;
 }
 
 export function showToast(message: string, duration = 3000) {
-  const id = ++nextId;
+    const id = ++nextId;
 
-  toasts = [...toasts, { id, message, exiting: false }];
-  emitChange();
+    toasts = [...toasts, { id, message, exiting: false }];
+    emitChange();
 
-  timers.set(
-    id,
-    setTimeout(() => dismissToast(id), duration)
-  );
+    timers.set(
+        id,
+        setTimeout(() => dismissToast(id), duration),
+    );
 
-  return id;
+    return id;
 }
 
 export function dismissToast(id: number) {
-  const toast = toasts.find((t) => t.id === id);
+    const toast = toasts.find((t) => t.id === id);
 
-  if (!toast || toast.exiting) return;
+    if (!toast || toast.exiting) return;
 
-  const timer = timers.get(id);
+    const timer = timers.get(id);
 
-  if (timer) clearTimeout(timer);
-  timers.delete(id);
+    if (timer) clearTimeout(timer);
+    timers.delete(id);
 
-  toasts = toasts.map((t) =>
-    t.id === id ? { ...t, exiting: true } : t
-  );
+    toasts = toasts.map((t) => (t.id === id ? { ...t, exiting: true } : t));
 
-  emitChange();
+    emitChange();
 
-  exitTimers.set(
-    id,
-    setTimeout(() => {
-      toasts = toasts.filter((t) => t.id !== id);
-      exitTimers.delete(id);
-      emitChange();
-    }, EXIT_DURATION)
-  );
+    exitTimers.set(
+        id,
+        setTimeout(() => {
+            toasts = toasts.filter((t) => t.id !== id);
+            exitTimers.delete(id);
+            emitChange();
+        }, EXIT_DURATION),
+    );
 }

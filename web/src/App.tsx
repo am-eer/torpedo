@@ -5,30 +5,31 @@ import { BoardProvider } from "./context/BoardContext";
 import { PlacementProvider } from "./context/PlacementContext";
 import Toaster from "./ui/Toaster";
 import ModalContainer from "./components/ModalContainer";
-import { registerWebsocketHandlers, socket, websocketCleanup } from "./lib/websocket";
+import { registerWsHandlers, socket, wsCleanup } from "./lib/websocket";
+import Navbar from "./components/Navbar";
+import { ThemeProvider } from "./context/ThemeContext";
 
 export default function App(): React.JSX.Element {
     useEffect(() => {
         socket.connect();
-        registerWebsocketHandlers();
-        return websocketCleanup;
+        registerWsHandlers();
+        return wsCleanup;
     }, []);
 
     return (
-        <>
-            <main className="grid grid-cols-2 gap-4">
+        <ThemeProvider>
+            <Navbar />
+            <main className="grid grid-cols-2 gap-8 place-items-center flex-1 min-h-0 overflow-y-auto">
                 <PlacementProvider>
                     <BoardProvider>
                         <ModalContainer />
                         <Board />
-                        <Shipyard
-                            gameId = "-temp-gameId-for-testing-pls-ignore-" 
-                            playerId = "-temp-player1-for-testing-pls-ignore" 
-                        />
+                        <Shipyard />
+                        {/*<Board isEnemy={true} />*/}
                     </BoardProvider>
                 </PlacementProvider>
             </main>
             <Toaster />
-        </>
+        </ThemeProvider>
     );
 }

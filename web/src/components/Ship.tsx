@@ -1,5 +1,10 @@
 import { useDraggable } from "@dnd-kit/react";
-import { TileState, type ShipId, type ShipInstance, type TileCoordinate } from "@torpedo/shared/types.ts";
+import {
+    TileState,
+    type ShipId,
+    type ShipInstance,
+    type TileCoordinate,
+} from "@torpedo/shared/types.ts";
 import { useMemo } from "react";
 import Tile from "./Tile";
 
@@ -8,7 +13,11 @@ interface ShipProps {
     dimensions: [number, number];
     fuelTiles: TileCoordinate[];
     isInvalid?: boolean;
-    onTileClick?: (e: React.MouseEvent<HTMLDivElement>, localRow: number, localCol: number) => void;
+    onTileClick?: (
+        e: React.PointerEvent<HTMLDivElement>,
+        localRow: number,
+        localCol: number,
+    ) => void;
     shipRef?: React.Ref<HTMLDivElement>;
     className?: string;
     style?: React.CSSProperties;
@@ -35,14 +44,18 @@ export default function Ship({
                     key={`${r}-${c}`}
                     state={isFuel ? TileState.FUEL : TileState.SHIP}
                     shipId={shipId}
-                    onClick={onTileClick ? (e) => onTileClick(e, r, c) : undefined}
+                    onClick={
+                        onTileClick ? (e) => onTileClick(e, r, c) : undefined
+                    }
                 />,
             );
         }
     }
 
     const positionClass =
-        className.includes("absolute") || className.includes("fixed") ? "" : "relative";
+        className.includes("absolute") || className.includes("fixed")
+            ? ""
+            : "relative";
 
     return (
         <div
@@ -71,7 +84,11 @@ interface DraggableShipProps {
     ship: ShipInstance;
     isInvalid?: boolean;
     isHidden?: boolean;
-    onTileClick?: (e: React.MouseEvent<HTMLDivElement>, localRow: number, localCol: number) => void;
+    onTileClick?: (
+        e: React.PointerEvent<HTMLDivElement>,
+        localRow: number,
+        localCol: number,
+    ) => void;
     className?: string;
     style?: React.CSSProperties;
 }
@@ -90,7 +107,8 @@ export function DraggableShip({
         data,
     });
 
-    const hiddenClass = isDragging || isHidden ? "opacity-0 pointer-events-none" : "";
+    const hiddenClass =
+        isDragging || isHidden ? "opacity-0 pointer-events-none" : "";
 
     return (
         <Ship

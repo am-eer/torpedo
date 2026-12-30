@@ -1,7 +1,7 @@
 import { TileState, type GridTile } from "@torpedo/shared/types.ts";
 
 interface TileProps extends GridTile {
-    onClick?: (e: React.MouseEvent<HTMLDivElement>) => void;
+    onClick?: (e: React.PointerEvent<HTMLDivElement>) => void;
     className?: string;
 }
 
